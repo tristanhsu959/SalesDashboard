@@ -24,7 +24,7 @@ document.addEventListener('alpine:init', () => {
 			if (Helper.isEmpty(this.formData.password) && this.formData.id == 0)
 				this.errors.add('password');
 						
-			const pattern = /^(?=.*[A-Za-z])(?=.*\d)[A-Za-z\d]{6,}$/;
+			const pattern = /^(?=.*[A-Za-z])(?=.*\d)[A-Za-z\d!@#$%]{6,}$/;
 			
 			if (! Helper.isEmpty(this.formData.password) && ! pattern.test(this.formData.password)) 
 			{

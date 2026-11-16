@@ -30,7 +30,7 @@
 				<i class="small red-text">asterisk</i>
 				<input :type="showPassword ? 'text':'password'" name="password" maxlength="15" required x-model="formData.password" @input="errors.delete('password')">
 				<label>密碼</label>
-				<output class="red-text">英文+數字六個字元以上</output>
+				<output class="red-text">英文+數字六個字元以上(符號：! @ # $ %)</output>
 				<i class="btn-icon">
 					<button type="button" class="large square" @click="showPassword = !showPassword">
 						<i x-show="!showPassword">visibility</i>
