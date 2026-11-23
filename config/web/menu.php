@@ -177,12 +177,12 @@ return [
 	],
 	
 	#春節預購(舊系統)
-	MenuGroup::PREORDER->value => [
+	MenuGroup::FESTIVAL->value => [
 		[
-			'name' 		=> Functions::PREORDER_FESTIVAL_DATE->label(), 
-			'code'		=> Functions::PREORDER_FESTIVAL_DATE->value,
-			'style' 	=> ['icon' => 'date_range', 'color' => 'pink-text'],
-			'url' 		=> 'area_manager', 
+			'name' 		=> Functions::FESTIVAL_DATE_RANGE->label(), 
+			'code'		=> Functions::FESTIVAL_DATE_RANGE->value,
+			'style' 	=> ['icon' => 'date_range', 'color' => 'yellow-text'],
+			'url' 		=> 'festival.date_range', 
 		],
 	],
 	

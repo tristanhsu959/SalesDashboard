@@ -50,7 +50,7 @@ enum Functions : string
 	case FJ_DAILY_REVENUE			= 'fjVeggie:daily_revenue';
 	
 	#春節預購-舊系統	
-	case PREORDER_FESTIVAL_DATE		= 'preorder:festival_date';
+	case FESTIVAL_DATE_RANGE		= 'festival:date_range';
 	
 	public function label() : string
     {
@@ -101,7 +101,7 @@ enum Functions : string
 			self::FJ_DAILY_REVENUE			=> '門店營收',
 			
 			#春節預購-舊系統
-			self::PREORDER_FESTIVAL_DATE	=> '春節日期設定',
+			self::FESTIVAL_DATE_RANGE		=> '春節日期設定',
         };
     }
 	
