@@ -47,8 +47,10 @@ enum Functions : string
 	case BG_PURCHASE_SUPPLIER		= 'buygood:purchase_supplier';
 	
 	#FjVeggie	
-	case FJ_DAILY_REVENUE		= 'fjVeggie:daily_revenue';
+	case FJ_DAILY_REVENUE			= 'fjVeggie:daily_revenue';
 	
+	#春節預購-舊系統	
+	case PREORDER_FESTIVAL_DATE		= 'preorder:festival_date';
 	
 	public function label() : string
     {
@@ -97,6 +99,9 @@ enum Functions : string
 				
 			#芳珍	
 			self::FJ_DAILY_REVENUE			=> '門店營收',
+			
+			#春節預購-舊系統
+			self::PREORDER_FESTIVAL_DATE	=> '春節日期設定',
         };
     }
 	

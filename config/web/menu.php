@@ -176,6 +176,16 @@ return [
 		],
 	],
 	
+	#春節預購(舊系統)
+	MenuGroup::PREORDER->value => [
+		[
+			'name' 		=> Functions::PREORDER_FESTIVAL_DATE->label(), 
+			'code'		=> Functions::PREORDER_FESTIVAL_DATE->value,
+			'style' 	=> ['icon' => 'date_range', 'color' => 'pink-text'],
+			'url' 		=> 'area_manager', 
+		],
+	],
+	
 	MenuGroup::PRODUCT->value => [
 		[
 			'name' 		=> Functions::PRODUCT->label(), #產品基本資料,

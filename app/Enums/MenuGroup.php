@@ -9,6 +9,7 @@ enum MenuGroup : int
 	case FJVEGGIE 	= 3;
 	case DATA		= 70;
 	case PRODUCT	= 80;
+	case PREORDER	= 88;
 	case MANAGE		= 99;
 	
 	public function label() : string
@@ -20,6 +21,7 @@ enum MenuGroup : int
 			self::FJVEGGIE 	=> '芳珍',
 			self::DATA 		=> '資料維護',
 			self::PRODUCT 	=> '產品設定',
+			self::PREORDER 	=> '春節預購-舊系統',
 			self::MANAGE 	=> '系統管理',
         };
     }
