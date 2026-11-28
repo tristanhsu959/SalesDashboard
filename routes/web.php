@@ -150,7 +150,9 @@ Route::middleware([AuthMiddleware::class])->group(function(){
 	
 	Route::middleware([AccessPermissionMiddleware::class . Str::start(Functions::FESTIVAL_CARS->value, ':')])->group(function(){
 		Route::get('festival/cars', [FestivalController::class, 'cars'])->name('festival.cars');
+		Route::post('festival/cars/query', [FestivalController::class, 'carQuery'])->name('festival.car.query');
 		Route::post('festival/cars/setting', [FestivalController::class, 'carSetting'])->name('festival.car.setting');
+		Route::post('festival/cars/restore', [FestivalController::class, 'carRestore'])->name('festival.car.restore');
 	});
 });
 

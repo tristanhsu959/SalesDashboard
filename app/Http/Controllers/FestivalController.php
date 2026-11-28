@@ -173,51 +173,94 @@ class FestivalController extends Controller
 	{
 		$this->_viewModel->initialize(Functions::FESTIVAL_CARS);
 		$this->_viewModel->brandFactory = $this->_service->getBrandFactory();
+		$this->_viewModel->initCarFormAction();
+		$this->_viewModel->set('formData.date', '0');
+		$this->_viewModel->set('formData.factory', []);
 		$this->_viewModel->carNoList = [];
 		
 		return view('festival.cars')->with('viewModel', $this->_viewModel);
 	}
 	
-	
-	/* 春節車次 Set car no
+	/* 春節車次查詢
 	 * @params: request
 	 * @return: view
 	 */
-	public function assign(Request $request, $date)
+	public function carQuery(Request $request)
 	{
-		$assignDate = $date;
+		$queryDate 		= $request->input('queryDate');
+		$factoryList 	= $request->array('factory');
 		
-		if (empty($assignDate))
-			return redirect()->route('lunar.index')->with('msg', '無時間參數');
-		
-		$response = $this->_service->assignCarNo($assignDate);
+		$response = $this->_service->queryCarNos($queryDate, $factoryList);
 		
 		if ($response->status === FALSE)
-			$msg = $response->msg;
+			$this->_viewModel->fail($response->msg);
 		else
-			$msg = '';
+			$this->_viewModel->success();
 		
-		return redirect()->route('lunar.search', ['date' => $date])->with('msg', $msg);
+		$this->_viewModel->initialize(Functions::FESTIVAL_CARS);
+		$this->_viewModel->brandFactory = $this->_service->getBrandFactory();
+		$this->_viewModel->initCarFormAction();
+		$this->_viewModel->set('formData.date', $queryDate);
+		$this->_viewModel->set('formData.factory', $factoryList);
+		
+		$this->_viewModel->carNoList = $response->data;
+		
+		return view('festival.cars')->with('viewModel', $this->_viewModel);
 	}
 	
-	/* 春節車次 Restore car no
+	/* 春節車次設定
 	 * @params: request
 	 * @return: view
 	 */
-	public function restore(Request $request, $date)
+	public function carSetting(Request $request)
 	{
-		$restoreDate = $date;
+		$queryDate 		= $request->input('queryDate');
+		$factoryList 	= $request->array('factory');
 		
-		if (empty($restoreDate))
-			return redirect()->route('lunar.index')->with('msg', '無時間參數');
-		
-		$response = $this->_service->restoreCarNo($restoreDate);
+		$response = $this->_service->settingCarNos($queryDate, $factoryList);
 		
 		if ($response->status === FALSE)
-			$msg = $response->msg;
+			$this->_viewModel->fail($response->msg);
 		else
-			$msg = '';
+			$this->_viewModel->success('新車次設定完成');
 		
-		return redirect()->route('lunar.search', ['date' => $date])->with('msg', $msg);
+		$this->_viewModel->initialize(Functions::FESTIVAL_CARS);
+		$this->_viewModel->brandFactory = $this->_service->getBrandFactory();
+		$this->_viewModel->initCarFormAction();
+		$this->_viewModel->set('formData.date', $queryDate);
+		$this->_viewModel->set('formData.factory', $factoryList);
+		
+		$response = $this->_service->queryCarNos($queryDate, $factoryList);
+		$this->_viewModel->carNoList = $response->data;
+		
+		return view('festival.cars')->with('viewModel', $this->_viewModel);
+	}
+	
+	/* 春節車次還原
+	 * @params: request
+	 * @return: view
+	 */
+	public function carRestore(Request $request)
+	{
+		$queryDate 		= $request->input('queryDate');
+		$factoryList 	= $request->array('factory');
+		
+		$response = $this->_service->restoreCarNos($queryDate, $factoryList);
+		
+		if ($response->status === FALSE)
+			$this->_viewModel->fail($response->msg);
+		else
+			$this->_viewModel->success('車次還原完成');
+		
+		$this->_viewModel->initialize(Functions::FESTIVAL_CARS);
+		$this->_viewModel->brandFactory = $this->_service->getBrandFactory();
+		$this->_viewModel->initCarFormAction();
+		$this->_viewModel->set('formData.date', $queryDate);
+		$this->_viewModel->set('formData.factory', $factoryList);
+		
+		$response = $this->_service->queryCarNos($queryDate, $factoryList);
+		$this->_viewModel->carNoList = $response->data;
+		
+		return view('festival.cars')->with('viewModel', $this->_viewModel);
 	}
 }

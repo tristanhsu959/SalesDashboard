@@ -44,7 +44,13 @@ class FestivalViewModel extends Fluent
 		$this->factories	= Factory::toArray();
 	}
 	
-	
+	public function initCarFormAction()
+	{
+		#僅車次設定用
+		$this->set('formAction.query', route('festival.car.query'));
+		$this->set('formAction.setting', route('festival.car.setting'));
+		$this->set('formAction.restore', route('festival.car.restore'));
+	}
 	
 	
 	

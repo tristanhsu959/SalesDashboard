@@ -1,6 +1,7 @@
 /* JS */
 
 document.addEventListener('alpine:init', () => {
+	/*春節日期*/
 	Alpine.data('dateRangeForm', (data) => ({
 		list: {...data.list},
 		setting: Object.values(data.setting),
@@ -19,6 +20,7 @@ document.addEventListener('alpine:init', () => {
 		},
     }));
 	
+	/*春節菜單*/
 	Alpine.data('productForm', (brands, factories, dateConfig) => ({
 		dateConfig: {...dateConfig},
 		brands: {...brands},
@@ -113,6 +115,7 @@ document.addEventListener('alpine:init', () => {
 		
     }));
 	
+	/*春節車次備份*/
 	Alpine.data('carBackupForm', (brands, factories) => ({
 		brands: {...brands},
 		factories: {...factories},
@@ -190,7 +193,8 @@ document.addEventListener('alpine:init', () => {
 		
     }))
 	
-	Alpine.data('carNoList', (factories, carNoList, dateConfig) => ({
+	/*春節車次備份*/
+	Alpine.data('carBackupList', (factories, carNoList, dateConfig) => ({
 		factories: {...factories},
 		carNoList: {...carNoList},
 		dateConfig: {...dateConfig},
@@ -264,39 +268,59 @@ document.addEventListener('alpine:init', () => {
 		
     }))
 	
-	Alpine.data('carSetting', (factories, carNoList, dateConfig) => ({
+	
+	/*春節車次設定*/
+	Alpine.data('carSetting', (carNoList, factories, dateConfig, formAction, formData) => ({
 		factories: {...factories},
 		carNoList: {...carNoList},
 		dateConfig: {...dateConfig},
+		formAction: {...formAction},
 		
-		formData: {
-			date: '0',
-			factory: [],
-		},
+		formData: {...formData},
 		activeTab:'TW_TP', 
 		activeDate:'0',
+		errors: new Set(),
 		
 		init() {
+			this.activeTab = Object.keys(this.carNoList)[0];
 		},
 		
-		validate(){
+		get activeFactoryList(){
+			const list = Object.fromEntries(Object.entries(this.factories).filter(([key]) => key in this.carNoList));
+			return list;
+		},
+		
+		validate(formAction){
+			
 			this.errors.clear();
 			
-			if (this.$refs.fileInput.value == '')
-				this.errors.add('uploadFile');
+			if (this.formData.date == '0')
+			{
+				this.errors.add('date');
+				Alpine.store('toast').notify('請選擇日期');
+				return false;
+			}
 			
 			if (this.formData.factory == '')
 			{
 				this.errors.add('factory');
 				Alpine.store('toast').notify('請勾選工廠');
+				return false;
+			}
+			
+			if (this.formAction[formAction] == '' || this.formAction[formAction] == undefined)
+			{
+				Alpine.store('toast').notify('Form action not set');
+				return false;
 			}
 			
 			if (this.errors.size == 0)
 			{
+				this.$refs.settingForm.action = this.formAction[formAction];
 				this.$store.app.isLoading = true;
 				setTimeout(() => {
-					ui('#uploadForm');
-					this.$el.submit();
+					ui('#settingForm');
+					this.$refs.settingForm.submit();
 				}, 50);
 			}
 			else
@@ -306,11 +330,8 @@ document.addEventListener('alpine:init', () => {
 		
 		clearFileInput(){
 			this.errors.clear();
+			this.formData.date = '0';
 			this.formData.factory = [];
-			this.$refs.fileInput.value = '';
-			this.uploadFileName = '';
-			this.$refs.cols.value = '';
-			ui(this.$refs.fileInput); //這樣才會refresh ui
 		},
 		
     }))

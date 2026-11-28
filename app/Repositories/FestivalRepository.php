@@ -184,19 +184,90 @@ class FestivalRepository extends Repository
 		return TRUE;
 	}
 	
+	/* 春節車次
+	 * @params: array
+	 * @return: array
+	 */
+	public function getCarNosFromBackup($queryDate, $factoryList)
+	{
+		#Local db
+		$db = $this->connectSalesDashboard();
+		
+		$result = $db->table('festival_car_no')
+					->where('assignDate', '=', $queryDate)
+					->whereIn('factory', $factoryList)
+					->get()
+					->toArray();
+		
+		return $result;
+	}
 	
+	/* 春節車次
+	 * @params: array
+	 * @return: array
+	 */
+	public function getCarNosFromOrderDB($factoryCode, $testTable = FALSE)
+	{
+		#Local db 一律全取
+		$db = $this->_getConnectionByFactory($factoryCode);
+		
+		#for testing
+		$table = empty($testTable) ? 'AccBase' : 'AccBase_test';
+		
+		$result = $db->table($table)
+					->where('Store_Flag', '=', 0)
+					->whereNull('CloseDate')
+					->select('AccNo as storeNo', 'CarNo as carNo')
+					->get()
+					->toArray();
+		
+		return $result;
+	}
 	
+	/* 春節車次-Setting
+	 * @params: array
+	 * @return: array
+	 */
+	public function setNewCarNosToOrderDB($factoryCode, $factoryData)
+	{
+		#Local db 一律全取
+		$db = $this->_getConnectionByFactory($factoryCode);
+		
+		#for testing
+		$db->transaction(function () use ($db, $factoryData) {
+			foreach ($factoryData as $row) {
+				$db->table('AccBase_test')
+					->where('AccNo', '=', $row['storeNo'])
+					->update([
+						'CarNo' => $row['carNo']
+					]);
+			}
+		});
 	
+		return TRUE;
+	}
 	
+	/* 春節車次-Setting
+	 * @params: array
+	 * @return: array
+	 */
+	public function restoreCarNosToOrderDB($factoryCode, $factoryData)
+	{
+		#Local db 一律全取
+		$db = $this->_getConnectionByFactory($factoryCode);
+		
+		#for testing
+		$db->transaction(function () use ($db, $factoryData) {
+			foreach ($factoryData as $row) {
+				$db->table('AccBase_test')
+					->where('AccNo', '=', $row['storeNo'])
+					->update([
+						'CarNo' => $row['originalCarNo']
+					]);
+			}
+		});
 	
-	
-	
-	
-	
-	
-	
-	
-	
-	
+		return TRUE;
+	}
 	
 }

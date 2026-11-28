@@ -56,15 +56,16 @@
 	</form>
 </dialog>
 	
-<section x-data="carNoList(@js($viewModel->factories), @js($viewModel->carNoList), @js($viewModel->dateConfig))" class="product-list container">
+<section x-data="carBackupList(@js($viewModel->factories), @js($viewModel->carNoList), @js($viewModel->dateConfig))" class="product-list container">
 	<nav>
-		<nav>
-			<button type="button" class="large" data-ui="#import">
-				<i>upload_file</i>
-				<span>備份車次</span>
-			</button>
-		</nav>
+		<button type="button" class="large" data-ui="#import">
+			<i>upload_file</i>
+			<span>備份車次</span>
+		</button>
 		<nav class="group split">
+			<button type="button" class="left-round light-blue large" disabled>
+				<span>查看設定</span>
+			</button>
 			<div class="field suffix border fill">
 				<select x-model="activeDate">
 					<option value="0" selected>選擇日期</option>
@@ -75,8 +76,11 @@
 				<i>arrow_drop_down</i>
 			</div>
 		</nav>
-		<output class="red-text"><b class="purple-text">春節車次設定</b>會依據此備份資料執行車次變更及還原</output>
 	</nav>
+	<ul>
+		<li class="red-text small-text">實際車次為系統資料庫設定值, 原車次是Excel匯入的數據</li>
+		<li class="red-text small-text"><b class="purple-text">春節車次設定</b>會依據此備份資料執行車次變更及還原</li>
+	</ul>
 	
 	<div class="space"></div>
 
@@ -95,6 +99,7 @@
 							<tr>
 								<th>門店代碼</th>
 								<th>門店名稱</th>
+								<th>實際車次</th>
 								<th>原車次</th>
 								<th>新車次</th>
 							</tr>
@@ -106,8 +111,12 @@
 									<tr>
 										<td x-text="item.storeNo"></td>
 										<td x-text="item.storeName"></td>
+										<td>
+											<span x-text="item.realCarNo" class="bold red-text"></span>
+											<i x-show="!item.isMatch" class="orange-text fill">warning</i>
+										</td>
 										<td x-text="item.originalCarNo"></td>
-										<td x-text="item.carNo" class="bold red-text"></td>
+										<td x-text="item.carNo" class="bold pink-text"></td>
 									</tr>
 								</template>
 							</tbody>

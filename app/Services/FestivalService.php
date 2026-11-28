@@ -244,9 +244,29 @@ class FestivalService
 		try
 		{
 			$carNos = $this->_repository->getCarNosBackup();
+			$backupFactory = collect($carNos)->pluck('factory')->unique()->toArray();
 			
-			$carList = collect($carNos)->groupBy('factory')->map(function($items, $key){
-				return collect($items)->groupBy('assignDate')->toArray();
+			$dbCarNos = [];
+			
+			foreach($backupFactory as $factory)
+			{
+				#舊系統DB
+				$factoryCarNos = $this->_repository->getCarNosFromOrderDB($factory);
+				$dbCarNos[$factory] = collect($factoryCarNos)->mapWithKeys(function($item, $key){
+					return [$item['storeNo'] => $item['carNo']];
+				})->toArray();
+			}
+			
+			$carList = collect($carNos)->groupBy('factory')->map(function($items, $key) use($dbCarNos){
+				$realSetting = data_get($dbCarNos, $key, []);
+				
+				return collect($items)->map(function($item, $key) use($realSetting){
+					$item['realCarNo'] 	= data_get($realSetting, $item['storeNo'], '');
+					$item['isMatch']	= $item['originalCarNo'] == $item['realCarNo'];
+					
+					return $item;
+				})->groupBy('assignDate')->toArray();
+				
 			})->toArray();
 			
 			return ResponseLib::initialize($carList)->success();
@@ -348,29 +368,128 @@ class FestivalService
 	}
 	
 	
-	/* 車次設定還原
+	/* 車次設定查詢
 	 * @params: 
 	 * @return: array
 	 */
-	public function getCarSetting()
+	public function queryCarNos($queryDate, $factoryList)
 	{
-		return ResponseLib::initialize()->success();
 		try
 		{
-			$carNos = $this->_repository->getCarNosBackup();
+			#取兩個不同來源
+			$backupCarNos = $this->_repository->getCarNosFromBackup($queryDate, $factoryList);
+			$backupCarNos = collect($backupCarNos)->groupBy('factory');
 			
-			$carList = collect($carNos)->groupBy('factory')->map(function($items, $key){
-				return collect($items)->groupBy('assignDate')->toArray();
+			#只取有備份的
+			$backupFactory = $backupCarNos->keys()->all();
+			$dbCarNos = [];
+			
+			foreach($backupFactory as $factory)
+			{
+				#舊系統DB
+				$carNos = $this->_repository->getCarNosFromOrderDB($factory, TRUE); #true for testing
+				$dbCarNos[$factory] = collect($carNos)->mapWithKeys(function($item, $key){
+					return [$item['storeNo'] => $item['carNo']];
+				})->toArray();
+			}
+			
+			#整合
+			$result = $backupCarNos->map(function($items, $key) use($dbCarNos){
+				$realSetting = data_get($dbCarNos, $key, []);
+				
+				return collect($items)->map(function($item, $key) use($realSetting){
+					$item['realCarNo'] = data_get($realSetting, "{$item['storeNo']}", '');
+					$item['isMatch'] = $item['originalCarNo'] == $item['realCarNo'];
+					return $item;
+				})->toArray();
+				
 			})->toArray();
 			
-			return ResponseLib::initialize($carList)->success();
+			return ResponseLib::initialize($result)->success();
 		}
 		catch(Exception $e)
 		{
 			Log::channel('appServiceLog')->error($e->getMessage(), [ __class__, __function__, __line__]);
-			return ResponseLib::initialize()->fail('讀取春節車次備份失敗');
+			return ResponseLib::initialize()->fail('讀取春節車次設定失敗');
 		}
 	}
+	
+	/* 新車次設定
+	 * @params: 
+	 * @return: array
+	 */
+	public function settingCarNos($queryDate, $factoryList)
+	{
+		try
+		{
+			#取兩個不同來源
+			$backupCarNos = $this->_repository->getCarNosFromBackup($queryDate, $factoryList);
+			
+			$backupCarNos = collect($backupCarNos)->groupBy('factory')->map(function($items, $key){
+				
+				return collect($items)->map(function($item, $key){
+					$temp['storeNo']	= $item['storeNo'];
+					$temp['carNo'] 		= $item['carNo'];
+				
+					return $temp;
+				})->toArray();
+				
+			})->toArray();
+			
+			foreach($backupCarNos as $factory => $factoryData)
+			{
+				#舊系統DB
+				$result = $this->_repository->setNewCarNosToOrderDB($factory, $factoryData);
+			}
+			
+			return ResponseLib::initialize()->success();
+		}
+		catch(Exception $e)
+		{
+			Log::channel('appServiceLog')->error($e->getMessage(), [ __class__, __function__, __line__]);
+			return ResponseLib::initialize()->fail('讀取春節車次設定失敗');
+		}
+	}
+	
+	/* 車次還原
+	 * @params: 
+	 * @return: array
+	 */
+	public function restoreCarNos($queryDate, $factoryList)
+	{
+		try
+		{
+			#取兩個不同來源
+			$backupCarNos = $this->_repository->getCarNosFromBackup($queryDate, $factoryList);
+			
+			$backupCarNos = collect($backupCarNos)->groupBy('factory')->map(function($items, $key){
+				
+				return collect($items)->map(function($item, $key){
+					$temp['storeNo']		= $item['storeNo'];
+					$temp['originalCarNo'] 	= $item['originalCarNo'];
+				
+					return $temp;
+				})->toArray();
+				
+			})->toArray();
+			
+			foreach($backupCarNos as $factory => $factoryData)
+			{
+				#舊系統DB
+				$result = $this->_repository->restoreCarNosToOrderDB($factory, $factoryData);
+			}
+			
+			return ResponseLib::initialize()->success();
+		}
+		catch(Exception $e)
+		{
+			Log::channel('appServiceLog')->error($e->getMessage(), [ __class__, __function__, __line__]);
+			return ResponseLib::initialize()->fail('讀取春節車次設定失敗');
+		}
+	}
+	
+	
+	
 	
 	
 	
