@@ -50,7 +50,6 @@ document.addEventListener('alpine:init', () => {
 		},
 		
 		validateFile(event) {
-			console.log(1);
 			
 			const file = event.target.files[0];
 			

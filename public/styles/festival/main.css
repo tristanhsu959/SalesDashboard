@@ -1,0 +1,29 @@
+.btn-search {
+	background-color: #4fc3f7 !important;
+	font-size: 1rem;
+	color: white !important;
+}
+.col-table tbody {
+	display: flex; 
+	gap: 10px;
+}
+
+.col-table tr {
+	display: flex;
+	flex-direction: column;
+	min-width: 200px;
+}
+
+.col-table th, .col-table td {
+	border: 1px solid #777;
+	padding: 8px 12px;
+	text-align: left;
+}
+
+.col-table th {
+	background-color: #90caf9;
+}
+
+.col-table tr:nth-child(even) {
+  background-color: #e3f2fd;
+}

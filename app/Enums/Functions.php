@@ -51,6 +51,9 @@ enum Functions : string
 	
 	#春節預購-舊系統	
 	case FESTIVAL_DATE_RANGE		= 'festival:date_range';
+	case FESTIVAL_PRODUCT			= 'festival:product';
+	case FESTIVAL_CAR_BACKUP		= 'festival:car_backup';
+	case FESTIVAL_CARS				= 'festival:cars';
 	
 	public function label() : string
     {
@@ -102,6 +105,9 @@ enum Functions : string
 			
 			#春節預購-舊系統
 			self::FESTIVAL_DATE_RANGE		=> '春節日期設定',
+			self::FESTIVAL_PRODUCT			=> '春節產品設定',
+			self::FESTIVAL_CAR_BACKUP		=> '春節車次備份',
+			self::FESTIVAL_CARS				=> '春節車次設定',
         };
     }
 	

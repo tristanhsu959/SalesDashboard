@@ -184,6 +184,24 @@ return [
 			'style' 	=> ['icon' => 'date_range', 'color' => 'yellow-text'],
 			'url' 		=> 'festival.date_range', 
 		],
+		[
+			'name' 		=> Functions::FESTIVAL_PRODUCT->label(), 
+			'code'		=> Functions::FESTIVAL_PRODUCT->value,
+			'style' 	=> ['icon' => 'inventory_2', 'color' => 'yellow-text'],
+			'url' 		=> 'festival.product', 
+		],
+		[
+			'name' 		=> Functions::FESTIVAL_CAR_BACKUP->label(), 
+			'code'		=> Functions::FESTIVAL_CAR_BACKUP->value,
+			'style' 	=> ['icon' => 'save', 'color' => 'yellow-text'],
+			'url' 		=> 'festival.car_backup', 
+		],
+		[
+			'name' 		=> Functions::FESTIVAL_CARS->label(), 
+			'code'		=> Functions::FESTIVAL_CARS->value,
+			'style' 	=> ['icon' => 'delivery_truck_bolt', 'color' => 'yellow-text'],
+			'url' 		=> 'festival.cars', 
+		],
 	],
 	
 	MenuGroup::PRODUCT->value => [

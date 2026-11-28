@@ -1,0 +1,123 @@
+@extends('layouts.app')
+@use('App\Libraries\HelperLib')
+
+@push('styles')
+    <link href="{{ HelperLib::versionAsset('styles/festival/main.css') }}" rel="stylesheet">
+@endpush
+
+@push('scripts')
+    <script src="{{ HelperLib::versionAsset('scripts/festival/main.js') }}" defer></script>
+@endpush
+
+@section('content')
+
+<dialog x-data="carBackupForm(@js($viewModel->brands), @js($viewModel->brandFactory))" class="update-form container top" id="import">
+	<h5>備份車次</h5>
+	<div class="space"></div>	
+	<form method="post" action="{{route('festival.car_backup.save')}}" id="uploadForm" enctype="multipart/form-data" novalidate @submit.prevent="validateUpload()">
+		@csrf
+		<div class="field middle-align no-margin">
+			<nav>
+				<template x-for="(name, id) in brands" :key="id">
+					<label class="radio field-red">
+						<input type="radio" name="brand" x-model="formData.brand" :value="id"">
+						<span x-text="name"></span>
+					</label>
+				</template>
+			</nav>
+			<nav>
+				<template x-for="(name, id) in factoryList" :key="id">
+					<label class="radio field-blue">
+						<input type="radio" name="factory" x-model="formData.factory" :value="id">
+						<span x-text="name"></span>
+					</label>
+				</template>
+				<label class="red-text">會套用所有勾選的工廠</label>
+			</nav>
+		</div>
+		
+		<div class="field label prefix border s6" :class="Helper.hasError(errors, 'uploadFile')">
+			<i>file_open</i>
+			<input type="file" name="uploadFile" accept=".xlsx" @change="validateFile($event);" x-ref="fileInput">
+			<input type="text" :value="uploadFileName">
+			<label>上傳車次Excel</label>
+			<output class="red-text">依Excel內容全覆蓋,每個Sheet須以日期命名</output>
+		</div>
+			
+		<nav class="group split">
+			<button type="submit" class="left-round light-green large">
+				<i>upload_file</i>
+				<span>更新</span>
+			</button>
+			<button type="button" class="right-round black large btn-clear" @click="clearFileInput()">
+				<i>backspace</i>
+			</button>
+		</nav>
+	</form>
+</dialog>
+	
+<section x-data="carNoList(@js($viewModel->factories), @js($viewModel->carNoList), @js($viewModel->dateConfig))" class="product-list container">
+	<nav>
+		<nav>
+			<button type="button" class="large" data-ui="#import">
+				<i>upload_file</i>
+				<span>備份車次</span>
+			</button>
+		</nav>
+		<nav class="group split">
+			<div class="field suffix border fill">
+				<select x-model="activeDate">
+					<option value="0" selected>選擇日期</option>
+					<template x-for="(config, date) in dateConfig">
+						<option x-text="`${date} (${config.vacaDate})`" :value="date"></option>
+					</template>
+				</select>
+				<i>arrow_drop_down</i>
+			</div>
+		</nav>
+		<output class="red-text"><b class="purple-text">春節車次設定</b>會依據此備份資料執行車次變更及還原</output>
+	</nav>
+	
+	<div class="space"></div>
+
+	<div class="carNos">
+		<div class="tabs cyan-text">
+			<template x-for="(name, code) in factories" :key="code">
+				<a :class="{'active':activeTab == code}" :data-ui=`#${code}` @click="activeTab = code" x-text="name"></a>
+			</template>
+		</div>
+		
+		<template x-for="(factoryName, factoryCode) in factories" :key="factoryCode">
+			<div class="page padding" :class="{'active': activeTab === factoryCode }">
+				<section class="scrollbar">
+					<table class="stripes">
+						<thead>
+							<tr>
+								<th>門店代碼</th>
+								<th>門店名稱</th>
+								<th>原車次</th>
+								<th>新車次</th>
+							</tr>
+						</thead>
+						
+						<template x-for="(carNos, date) in carNoList[factoryCode]" :key="date">
+							<tbody x-show="date == activeDate">
+								<template x-for="(item, idx) in carNos" :key="idx">
+									<tr>
+										<td x-text="item.storeNo"></td>
+										<td x-text="item.storeName"></td>
+										<td x-text="item.originalCarNo"></td>
+										<td x-text="item.carNo" class="bold red-text"></td>
+									</tr>
+								</template>
+							</tbody>
+						</template>
+					</table>
+				</section>
+			</div>
+		</template>
+	</div>	
+</section>
+		
+<!--  -->
+@endsection

@@ -137,7 +137,21 @@ Route::middleware([AuthMiddleware::class])->group(function(){
 		Route::get('festival/date_range', [FestivalController::class, 'dateRange'])->name('festival.date_range');
 		Route::post('festival/date_range/setting', [FestivalController::class, 'dateRangeSetting'])->name('festival.date_range.setting');
 	});
-
+	
+	Route::middleware([AccessPermissionMiddleware::class . Str::start(Functions::FESTIVAL_PRODUCT->value, ':')])->group(function(){
+		Route::get('festival/product', [FestivalController::class, 'product'])->name('festival.product');
+		Route::post('festival/product/setting', [FestivalController::class, 'productSetting'])->name('festival.product.setting');
+	});
+	
+	Route::middleware([AccessPermissionMiddleware::class . Str::start(Functions::FESTIVAL_CAR_BACKUP->value, ':')])->group(function(){
+		Route::get('festival/car_backup', [FestivalController::class, 'carBackup'])->name('festival.car_backup');
+		Route::post('festival/car_backup/save', [FestivalController::class, 'carBackupSave'])->name('festival.car_backup.save');
+	});
+	
+	Route::middleware([AccessPermissionMiddleware::class . Str::start(Functions::FESTIVAL_CARS->value, ':')])->group(function(){
+		Route::get('festival/cars', [FestivalController::class, 'cars'])->name('festival.cars');
+		Route::post('festival/cars/setting', [FestivalController::class, 'carSetting'])->name('festival.car.setting');
+	});
 });
 
 

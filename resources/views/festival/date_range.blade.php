@@ -15,6 +15,7 @@
 	@csrf
 	
 	<section class="date-range-data container">
+		<blockquote class="red-border red-text"><i>udon</i> 有打勾表示資料庫已有設定</blockquote>
 		<ul class="list border">
 			<template x-for="(dateRange, businessDate) in list" :key="businessDate">
 			<li>
@@ -30,7 +31,7 @@
 			</li>
 			</template>
 		</ul>
-		<output class="red-text">有打勾表示資料庫已有設定 (Table:BussinessDate)</output>
+		
 		<div class="space"></div>
 		<nav class="toolbar">
 			<button type="submit" class="button btn-save btn-primary slow-ripple">更新</button>

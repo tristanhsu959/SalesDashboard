@@ -6,6 +6,8 @@ use App\Facades\AppManager;
 use App\Repositories\FestivalRepository;
 use App\Libraries\ResponseLib;
 use App\Libraries\HelperLib;
+use App\Enums\Brand;
+use App\Enums\Factory;
 use App\Enums\Functions;
 use App\Enums\Area;
 use Illuminate\Support\Arr;
@@ -19,20 +21,19 @@ use Carbon\CarbonPeriod;
 use Exception;
 use OpenSpout\Writer\Common\Creator\WriterEntityFactory;
 use OpenSpout\Writer\XLSX\Writer;
+use OpenSpout\Reader\XLSX\Reader;
 use OpenSpout\Common\Entity\Cell;
 use OpenSpout\Common\Entity\Row;
 
 #當主Service
 class FestivalService
 {
-	private $_result = [];
-	
 	public function __construct(protected FestivalRepository $_repository)
 	{
 	}
 	
 	/* ====================== 主流程 By Name ====================== */
-	/* Search data
+	/* Date Range
 	 * @params: 
 	 * @return: array
 	 */
@@ -40,21 +41,22 @@ class FestivalService
 	{
 		try
 		{
-			$this->_result['list'] = config('web.purchase.festival.dateRange');
+			$data['list'] = config('web.purchase.festival.dateRange');
+			$data['setting'] = [];
 			
 			$setting = $this->_repository->getDateRange();
-			$this->_result['setting'] = collect($setting)->flatten()->all();
+			$data['setting'] = collect($setting)->flatten()->all();
 			
-			return $this->_result;
+			return ResponseLib::initialize($data)->success();
 		}
 		catch(Exception $e)
 		{
 			Log::channel('appServiceLog')->error($e->getMessage(), [ __class__, __function__, __line__]);
-			throw new Exception('讀取春節日期失敗');
+			return ResponseLib::initialize($data)->fail('讀取春節日期失敗');
 		}
 	}
 	
-	/* Search data
+	/* Date Range
 	 * @params: array
 	 * @return: array
 	 */
@@ -62,53 +64,321 @@ class FestivalService
 	{
 		try
 		{
-			$config		= config('web.purchase.festival.dateRange');
-			$setting 	= $this->_repository->setDateRange($businessDate, $config);
+			$data['list'] = config('web.purchase.festival.dateRange');
+			$data['setting'] = [];
 			
-			$this->_result['list'] 		= $config;
-			$this->_result['setting'] 	= $this->_repository->getDateRange();
+			$this->_repository->setDateRange($businessDate, $data['list']);
+			$setting = $this->_repository->getDateRange();
+			$data['setting'] = collect($setting)->flatten()->all();
 			
-			return $this->_result;
+			return ResponseLib::initialize($data)->success();
 		}
 		catch(Exception $e)
 		{
 			Log::channel('appServiceLog')->error($e->getMessage(), [ __class__, __function__, __line__]);
-			throw new Exception('設定春節日期失敗');
+			return ResponseLib::initialize($data)->fail('設定春節日期失敗');
+		}
+	}
+	
+	/* brand and factory
+	 * @params: 
+	 * @return: array
+	 */
+	public function getBrandFactory($brand = NULL)
+	{
+		$data = [];
+		$data[Brand::BAFANG->value] = [Factory::TP->value => Factory::TP->label(), Factory::KH->value => Factory::KH->label()];
+		$data[Brand::BUYGOOD->value] = [Factory::TS->value => Factory::TS->label(), Factory::RL->value => Factory::RL->label()];
+		
+		if (empty($brand))
+			return $data;
+		else
+			return $data[$brand];
+	}
+	
+	/* Enabled Products
+	 * @params: 
+	 * @return: array
+	 */
+	public function getProducts()
+	{
+		try
+		{
+			$products = [];
+			$dateRange = array_keys(config('web.purchase.festival.dateRange'));
+			$factoryList = collect($this->getBrandFactory())->collapse()->keys();
+			
+			foreach($factoryList as $factory)
+			{
+				$products[$factory] = $this->_repository->getProducts($factory);
+			}
+			
+			$products = collect($products)->map(function($items, $key){
+				return collect($items)->groupBy('preDate')->toArray();
+			});
+			
+			#補全日期
+			$products = $products->map(function($items, $key) use($dateRange){
+				$dataDate = array_keys($items);
+				$temp = [];
+				
+				foreach($dateRange as $date)
+				{
+					if (in_array($date, $dataDate))
+						$temp[$date] = $items[$date];
+					else
+						$temp[$date] = [];
+				}
+				
+				return $temp;
+			});
+			
+			return ResponseLib::initialize($products)->success();
+		}
+		catch(Exception $e)
+		{
+			Log::channel('appServiceLog')->error($e->getMessage(), [ __class__, __function__, __line__]);
+			return ResponseLib::initialize()->fail('讀取春節預購產品失敗');
+		}
+	}
+	
+	/* Enabled Products
+	 * @params: 
+	 * @return: array
+	 */
+	public function setProducts($brand, $factory, $dates, $uploadFile)
+	{
+		try
+		{
+			$rawProducts 	= $this->_readProductContent($uploadFile);
+			$products		= $this->_parsingProductData($rawProducts, $dates);
+			
+			if (empty($factory))
+				$factoryList = array_keys($this->getBrandFactory($brand));
+			
+			foreach($factory as $factoryCode)
+			{
+				$this->_repository->updateProducts($factoryCode, $products);
+			}
+			
+			return ResponseLib::initialize()->success();
+		}
+		catch(Exception $e)
+		{
+			Log::channel('appServiceLog')->error($e->getMessage(), [ __class__, __function__, __line__]);
+			return ResponseLib::initialize()->fail('設定春節預購產品失敗');
+		}
+	}
+	
+	/* Read Excel Data
+	 * @params: object
+	 * @return: array
+	 */
+	private function _readProductContent($uploadFile)
+	{
+		$realPath = $uploadFile->getRealPath();
+		
+        $reader = new Reader();
+        $reader->open($realPath);
+
+        $result = [];
+		
+		#結果放成同一維array即可
+        foreach ($reader->getSheetIterator() as $sheet) 
+		{
+            foreach ($sheet->getRowIterator() as $index => $row) 
+			{
+				#排除Header
+				if ($index == 1)
+					continue;
+				
+				/* $rowData = $row->toArray();
+                $result[] = $rowData; */ 
+				
+				$cells = $row->getCells();
+				
+				foreach ($cells as $key => $cell) 
+				{
+					#取得儲存格的實際值
+					if ($key == 0)
+						$result[] = str_pad((string) $cell->getValue(), 4, '0', STR_PAD_LEFT);
+				}
+            }
+        }
+		
+		$reader->close();
+		
+		return $result;
+	}
+	
+	/* Parsing data for product
+	 * @params: object
+	 * @return: array
+	 */
+	private function _parsingProductData($content, $dates)
+	{
+		$data = [];
+		
+		foreach($dates as $date)
+		{
+			$data[$date] = collect($content)->filter(function ($item, $key){
+				if (empty($item))
+					return FALSE;
+				
+				if (! ctype_digit($item)) #非簡碼格式
+					return FALSE;
+				
+				return TRUE;
+			})->sort()->toArray();
+		}
+		
+		return $data;
+	}
+	
+	/* 車次備份
+	 * @params: 
+	 * @return: array
+	 */
+	public function getCarBackup()
+	{
+		try
+		{
+			$carNos = $this->_repository->getCarNosBackup();
+			
+			$carList = collect($carNos)->groupBy('factory')->map(function($items, $key){
+				return collect($items)->groupBy('assignDate')->toArray();
+			})->toArray();
+			
+			return ResponseLib::initialize($carList)->success();
+		}
+		catch(Exception $e)
+		{
+			Log::channel('appServiceLog')->error($e->getMessage(), [ __class__, __function__, __line__]);
+			return ResponseLib::initialize()->fail('讀取春節車次備份失敗');
+		}
+	}
+	
+	/* 車次備份
+	 * @params: 
+	 * @return: array
+	 */
+	public function updateCarBackup($brand, $factory, $uploadFile)
+	{
+		try
+		{
+			$dateRange 	= array_keys(config('web.purchase.festival.dateRange'));
+			$rawCars	= $this->_readCarContent($uploadFile, $dateRange);
+			$carNos		= $this->_parsingCarNo($rawCars, $factory);
+			
+			$this->_repository->backupCarNos($factory, $carNos);
+			
+			return ResponseLib::initialize()->success('設定完成');
+		}
+		catch(Exception $e)
+		{
+			Log::channel('appServiceLog')->error($e->getMessage(), [ __class__, __function__, __line__]);
+			return ResponseLib::initialize()->fail('備份春節車次失敗');
+		}
+	}
+	
+	/* Read Excel Data
+	 * @params: object
+	 * @return: array
+	 */
+	private function _readCarContent($uploadFile, $dateRange)
+	{
+		$realPath = $uploadFile->getRealPath();
+		
+        $reader = new Reader();
+        $reader->open($realPath);
+
+        $sheetData = [];
+		
+		foreach ($reader->getSheetIterator() as $sheet) 
+		{
+			$result = [];
+			$sheetDate = $sheet->getName();
+			
+			if (! in_array($sheetDate, $dateRange))
+				continue;
+			
+            foreach ($sheet->getRowIterator() as $index => $row) 
+			{
+				#排除Header
+				if ($index == 1)
+					continue;
+				
+				$result[] = $row->toArray();
+            }
+			
+			$sheetData[$sheetDate] = $result;
+        }
+		
+		$reader->close();
+		
+		if (empty($sheetData))
+			throw new Exception('備份春節車次失敗');
+			
+		return $sheetData;
+	}
+	
+	/* Parsing data for car no
+	 * @params: object
+	 * @return: array
+	 */
+	private function _parsingCarNo($rawCars, $factory)
+	{
+		$data = [];
+		
+		$data = collect($rawCars)->map(function ($items, $date) use($factory){
+			
+			return collect($items)->map(function($item, $key) use($factory, $date){
+				$temp['factory'] 		= $factory;
+				$temp['storeNo'] 		= (string)$item[0];
+				$temp['storeName'] 		= $item[1];
+				$temp['originalCarNo']	= $item[2];
+				$temp['carNo']			= (string)$item[3];
+				$temp['assignDate']		= $date;
+				
+				return $temp;
+			})->toArray();
+		});
+		
+		return $data;
+	}
+	
+	
+	/* 車次設定還原
+	 * @params: 
+	 * @return: array
+	 */
+	public function getCarSetting()
+	{
+		return ResponseLib::initialize()->success();
+		try
+		{
+			$carNos = $this->_repository->getCarNosBackup();
+			
+			$carList = collect($carNos)->groupBy('factory')->map(function($items, $key){
+				return collect($items)->groupBy('assignDate')->toArray();
+			})->toArray();
+			
+			return ResponseLib::initialize($carList)->success();
+		}
+		catch(Exception $e)
+		{
+			Log::channel('appServiceLog')->error($e->getMessage(), [ __class__, __function__, __line__]);
+			return ResponseLib::initialize()->fail('讀取春節車次備份失敗');
 		}
 	}
 	
 	
-	/* Init input params
-	 * @params: enums
-	 * @params: string
-	 * @params: string
-	 * @params: array
-	 * @params: string
-	 * @return: array
-	 */
-	private function _initParams($brand, $searchType, $searchProductTypes, $searchFactoryIds, $searchOffShelf, $searchShortCode, $searchProductName)
-	{
-		$params = new Fluent();
-		
-		#這裏是call appmanager不是current user
-		$allowOpCenterIds	= PurchaseManager::getAllowOpCenters($brand);
-		$allowAreaIds		= PurchaseManager::getAllowAreas(); #整併查詢參數
-		
-		$functions 	= $this->parsingFunction($brand);
-		$cacheKey	= HelperLib::buildCacheKey([$functions->value, $allowOpCenterIds, $allowAreaIds, $searchType, $searchProductTypes, $searchFactoryIds, $searchOffShelf, $searchShortCode, $searchProductName]);
-		
-		#是否有查詢
-		$hasPreorder = in_array('preorder', $searchProductTypes);
-		$hasSupplier = in_array('supplier', $searchProductTypes);
-		
-		$params->brand($brand)->allowOpCenterIds($allowOpCenterIds)->allowAreaIds($allowAreaIds)
-				->type($searchType)->hasPreorder($hasPreorder)->hasSupplier($hasSupplier)
-				->factoryIds($searchFactoryIds)->hasOffShelf($searchOffShelf)
-				->shortCode($searchShortCode)->productName($searchProductName)
-				->cacheKey($cacheKey);
 	
-		return $params;
-	}
+	
+	
+	
+	
+	
 	
 	/* Export data
 	 * @params: enum

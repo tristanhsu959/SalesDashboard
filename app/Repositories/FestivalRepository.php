@@ -2,6 +2,7 @@
 
 namespace App\Repositories;
 
+use App\Enums\Factory;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Exception;
@@ -43,13 +44,22 @@ class FestivalRepository extends Repository
 			$temp['Bussiness_Date'] = $item;
 			$temp['Day'] 			= $key + 1;
 			$temp['Week_Day'] 		= $data['weekDay'];
-			$temp['Vaca_Date'] 		= $data['vacaDate'];
+			$temp['Vaca_Date'] 		= "{$data['vacaDate']}({$data['weekDay']})";
 			
 			return $temp;
 		})->toArray();
 		
 		#資料都相同, 但四個DB都要Insert
 		$db = $this->connectOrderTP();
+		$this->_setBusinessDate($db, $data);
+		
+		$db = $this->connectOrderKH();
+		$this->_setBusinessDate($db, $data);
+		
+		$db = $this->connectOrderTS();
+		$this->_setBusinessDate($db, $data);
+		
+		$db = $this->connectOrderRL();
 		$this->_setBusinessDate($db, $data);
 		
 		return TRUE;
@@ -70,103 +80,123 @@ class FestivalRepository extends Repository
 		return $result;
 	}
 	
-	/* 預購產品
-	 * @params: enums
+	/* 春節產品
 	 * @params: array
-	 * @params: array
-	 * @params: boolean
 	 * @return: array
 	 */
-	public function getPreOrderProductList($brand, $allowOpCenterIds, $hasOffShelf)
+	public function getProducts($factory, $firstDate = NULL)
 	{
-		#to UTC Time
-		$brandId 	= $brand->value;
+		#因不同DB故分工廠抓
+		$products = [];
 		
-		#轉成DB brandid, 其實可不判別OpCenter,結果應相同
-		$dbBrandIds = $this->getDbBrandId($brand, $allowOpCenterIds);
+		$db = $this->_getConnectionByFactory($factory);
 		
-		#預購似乎只能分到品牌, 無法分工廠(查出結果有異狀)
-		$db = $this->connectNewOrder();
-		$result = $db
-			->table('PreorderProducts as pp')
-			->fromRaw('PreorderProducts as pp WITH(NOLOCK)')
-			->join(DB::raw('OperationCenter as o WITH(NOLOCK)'), 'o.Id', '=', 'pp.OperationCenterId')
-			->join(DB::raw('Product as p WITH(NOLOCK)'), 'p.Id', '=', 'pp.ProductId')
-			->join(DB::raw('Stocks as s WITH(NOLOCK)'), 's.ProductId', '=', 'pp.ProductId')
-			#->join(DB::raw('Factory as f WITH(NOLOCK)'), 'f.Id', '=', 's.FactoryId')
-			->join(DB::raw('Unit as u WITH(NOLOCK)'), 'u.Id', '=', 'p.UnitId')
-			->select('pp.ProductId as productId', 'pp.PreName as productName', 'pp.OldNo as shortCode', 'pp.ProductNote as memo', 'pp.IsEnable as status')
-			#->addSelect('f.No as factoryNo', 'f.Name as factoryName')
-			->addSelect('u.Name as unit', 'o.Name as opCenter')
-			->whereExists(function ($query) use($allowOpCenterIds) {
-				$query->select(DB::raw(1))
-					->from('OperationCenter as oc')
-					->whereColumn('oc.Id', 'pp.OperationCenterId')
-					->whereIn('oc.No', $allowOpCenterIds);
-			})
-			->whereExists(function ($query) use($dbBrandIds) {
-				$query->select(DB::raw(1))
-					->from('Brand as bd')
-					->whereColumn('bd.Id', 's.BrandId')
-					->whereIn('bd.Id',  $dbBrandIds);
-			})
-			/* ->when(! empty($factoryIds), function ($query) use($factoryIds) {
-				$query->whereIn('f.No',  $factoryIds);
-			}) */
-			->when(! $hasOffShelf, function ($query) { #false只取上架
-				$query->where('pp.IsEnable',  1);
-			})
-			->orderBy('pp.OperationCenterId')#->ddRawSql();
-			->get()
-			->toArray();
+		$result = $db->table('Vaca_Menu as m')
+					->join('ProductBase as p', 'p.ProductNo', '=', 'm.Sku_Code') #有可能已下架
+					->where('Enable', '=', 1)
+					->when(!empty($firstDate), function($query) use($firstDate){
+						$query->where('m.Pre_Date', $firstDate);
+					})
+					->select('m.Pre_Date as preDate', 'm.Sku_Code as productNo', 'p.ProductName as productName')
+					->orderBy('m.Pre_Date')
+					->orderBy('m.Sku_Code')
+					->get()
+					->toArray();
+					
+		return $result;
+	}
+	
+	/* 春節產品
+	 * @params: array
+	 * @return: array
+	 */
+	public function updateProducts($factory, $products)
+	{
+		$productByDate = collect($products)->map(function($shortCodes, $date) {
+			
+			return collect($shortCodes)->map(function($code, $key) use($date){
+				$temp['Pre_Date'] 	= $date;
+				$temp['Sku_Code']	= $code;
+				$temp['Enable']		= 1;
+				
+				return $temp;
+			})->toArray();
+				
+		})->toArray();
+		
+		#一天一天新增, 避免批次太多
+		$db = $this->_getConnectionByFactory($factory);
+		
+		foreach($productByDate as $date => $dataSet)
+		{
+			$db->table('Vaca_Menu')->where('Pre_Date', '=', $date)->delete();
+			
+			$result = $db->table('Vaca_Menu')->insert($dataSet);
+		}
+		
+		return TRUE;
+	}
+	
+	/* 春節產品
+	 * @params: string
+	 * @return: array
+	 */
+	private function _getConnectionByFactory($factory)
+	{
+		return match ($factory) 
+		{
+			Factory::TP->value	=> $this->connectOrderTP(),
+			Factory::KH->value	=> $this->connectOrderKH(),
+			Factory::TS->value	=> $this->connectOrderTS(),
+			Factory::RL->value	=> $this->connectOrderRL(),
+		};
+	}
+	
+	/* 春節車次
+	 * @params: array
+	 * @return: array
+	 */
+	public function getCarNosBackup()
+	{
+		$db = $this->connectSalesDashboard();
+		
+		$result = $db->table('festival_car_no')->get()->toArray();
 		
 		return $result;
 	}
 	
-	/* 供應商產品
-	 * @params: enums
+	/* 春節車次
 	 * @params: array
-	 * @params: boolean
 	 * @return: array
 	 */
-	public function getSupplierProductList($brand, $allowOpCenterIds, $factoryIds, $hasOffShelf)
+	public function backupCarNos($factory, $carNos)
 	{
-		#to UTC Time
-		$brandId = $brand->value;
+		$db = $this->connectSalesDashboard();
 		
-		#因無brand可判別, 這裏要用工廠來判別, 且一定要給值
-		$allFactoryIds = $this->getFactoryNo($brandId);
-		$allowFactoryIds = empty($factoryIds) ? $allFactoryIds : $factoryIds;
+		#整個工廠覆蓋
+		$db->table('festival_car_no')->where('factory', '=', $factory)->delete();
 		
-		$db = $this->connectNewOrder();
-		$result = $db
-			->table('SupplierProduct as sp')
-			->fromRaw('SupplierProduct as sp WITH(NOLOCK)')
-			->join(DB::raw('OperationCenter as o WITH(NOLOCK)'), 'o.Id', '=', 'sp.OperationCenterId')
-			->join(DB::raw('Supplier as s WITH(NOLOCK)'), 's.Id', '=', 'sp.SupplierId')
-			->join(DB::raw('SupplierFactory as sf WITH(NOLOCK)'), 'sf.SupplierId', '=', 'sp.SupplierId')
-			->join(DB::raw('Factory as f WITH(NOLOCK)'), 'f.Id', '=', 'sf.FactoryId')
-			->join(DB::raw('Unit as u WITH(NOLOCK)'), 'u.Id', '=', 'sp.UnitId')
-			->select('sp.SupplierProductName as productName', 'sp.ErpNo as erpNo', 'sp.SupplierProductNo as shortCode', 'sp.ProductNote as memo')
-			->addSelect('sp.Price as price', 'sp.PurchasePrice as purchasePrice', 'sp.ShelfStatus as status')
-			->addSelect('s.No as supplierNo', 's.Name as supplierName')
-			->addSelect('f.No as factoryNo', 'f.Name as factoryName')
-			->addSelect('u.Name as unit', 'o.Name as opCenter')
-			->whereExists(function ($query) use($allowOpCenterIds) {
-				$query->select(DB::raw(1))
-					->from('OperationCenter as oc')
-					->whereColumn('oc.Id', 'sp.OperationCenterId')
-					->whereIn('oc.No', $allowOpCenterIds);
-			})
-			->whereIn('f.No',  $allowFactoryIds)
-			->when(! $hasOffShelf, function ($query) { #false只取上架
-				$query->where('sp.ShelfStatus', '=', 1);
-			})
-			->orderBy('sp.OperationCenterId')#->ddRawSql();
-			->get()
-			->toArray();
+		foreach($carNos as $data)
+		{
+			$db->table('festival_car_no')->insert($data);
+		}
 		
-		return $result;
+		return TRUE;
 	}
+	
+	
+	
+	
+	
+	
+	
+	
+	
+	
+	
+	
+	
+	
+	
 	
 }

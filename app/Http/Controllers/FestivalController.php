@@ -5,6 +5,8 @@ namespace App\Http\Controllers;
 use App\Http\Controllers\Controller;
 use App\Services\FestivalService;
 use App\ViewModels\FestivalViewModel;
+use App\Enums\Brand;
+use App\Enums\Factory;
 use App\Enums\FormAction;
 use App\Enums\Functions;
 use Illuminate\Support\Facades\Storage;
@@ -15,17 +17,25 @@ use Illuminate\Support\Facades\Validator;
 
 class FestivalController extends Controller
 {
-	#過渡期舊系統用, 故會先都寫在一起不拆分
+	#過渡期舊系統用, 故會先都寫在一起不拆分Controller, 以方便未來移除
 	public function __construct(protected FestivalService $_service, protected FestivalViewModel $_viewModel)
 	{
 	}
 	
+	#春節區間
 	public function dateRange(Request $request)
 	{
 		$response = $this->_service->getDateRange();
 		
 		$this->_viewModel->initialize(Functions::FESTIVAL_DATE_RANGE);
 		$this->_viewModel->dateRange($response);
+		
+		if ($response->status === FALSE)
+			$this->_viewModel->fail($response->msg);
+		else
+			$this->_viewModel->success();
+		
+		$this->_viewModel->dateRange = $response->data;
 		
 		return view('festival.date_range')->with('viewModel', $this->_viewModel);
 	}
@@ -35,82 +45,179 @@ class FestivalController extends Controller
 		$businessDate =  $request->array('businessDate');
 		$response = $this->_service->setDateRange($businessDate);
 		
+		if ($response->status === FALSE)
+			$this->_viewModel->fail($response->msg);
+		else
+			$this->_viewModel->success();
+		
 		$this->_viewModel->initialize(Functions::FESTIVAL_DATE_RANGE);
-		$this->_viewModel->dateRange($response);
+		$this->_viewModel->dateRange = $response->data;
 		
 		return view('festival.date_range')->with('viewModel', $this->_viewModel);
 	}
 	
-	
-	/* Search
-	 * @params: request
-	 * @return: view
-	 */
-	public function search(Request $request)
+	#春節菜單產品
+	public function product(Request $request)
 	{
-		$brand 		= $this->_service->parsingBrand($request->segments());
-		$function 	= $this->_service->parsingFunction($brand);
+		$response = $this->_service->getProducts();
 		
-		$searchType 		= $request->input('searchType');
-		$searchProductTypes = $request->array('searchProductTypes');
-		$searchFactoryIds 	= $request->array('searchFactoryIds'); #門店/工廠
-		$searchOffShelf 	= $request->boolean('searchOffShelf');
-		$searchShortCode 	= $request->input('searchShortCode');
-		$searchProductName 	= $request->input('searchProductName');
-		
-		$this->_viewModel->initialize($brand, $function);
-		$this->_viewModel->keepSearchData($searchType, $searchProductTypes, $searchFactoryIds, $searchOffShelf, $searchShortCode, $searchProductName); 
-		
-		#validate input
-		$validator = Validator::make($request->all(), [
-			'searchType' 	=> 'required',
-        ]);
- 
-        if ($validator->fails()) 
-		{
-			$this->_viewModel->fail('查詢參數錯誤');
-			return view('purchase_product_info.index')->with('viewModel', $this->_viewModel);
-		}
-		
-		$response = $this->_service->getStatistics($brand, $searchType, $searchProductTypes, $searchFactoryIds, $searchOffShelf, $searchShortCode, $searchProductName);
+		$this->_viewModel->initialize(Functions::FESTIVAL_PRODUCT);
+		$this->_viewModel->brandFactory = $this->_service->getBrandFactory();
 		
 		if ($response->status === FALSE)
 			$this->_viewModel->fail($response->msg);
 		else
 			$this->_viewModel->success();
 		
-		$this->_viewModel->statistics = $response->data; 
+		$this->_viewModel->productList = $response->data;
 		
-		return view('purchase_product_info.index')->with('viewModel', $this->_viewModel); 
+		return view('festival.products')->with('viewModel', $this->_viewModel);
 	}
 	
-	/* Export
+	public function productSetting(Request $request)
+	{
+		$brand 		= $request->input('brand');
+		$factory 	= $request->array('factory');
+		$dates 		= $request->array('dates');
+		$uploadFile	= $request->file('uploadFile');
+		
+		$validator = Validator::make($request->all(), [
+            'uploadFile' => 'required|file|mimes:xlsx|max:10240',
+        ]);
+ 
+        if ($validator->fails()) 
+		{
+			$this->_viewModel->fail('上傳檔案格式錯誤或無法辨識');
+			return view('festival.products')->with('viewModel', $this->_viewModel);
+		}
+		
+		$response = $this->_service->setProducts($brand, $factory, $dates, $uploadFile);
+		
+		if ($response->status === FALSE)
+			$this->_viewModel->fail($response->msg);
+		else
+			$this->_viewModel->success();
+		
+		$response = $this->_service->getProducts();
+		
+		$this->_viewModel->initialize(Functions::FESTIVAL_PRODUCT);
+		$this->_viewModel->brandFactory = $this->_service->getBrandFactory();
+		$this->_viewModel->productList = $response->data;
+		
+		return view('festival.products')->with('viewModel', $this->_viewModel);
+	}
+	
+	/* 春節車次Backup
 	 * @params: request
 	 * @return: view
 	 */
-	public function export(Request $request, $token)
+	public function carBackup(Request $request)
 	{
-		$brand 		= $this->_service->parsingBrand($request->segments());
-		$function 	= $this->_service->parsingFunction($brand);
+		$this->_viewModel->initialize(Functions::FESTIVAL_CAR_BACKUP);
+		$this->_viewModel->brandFactory = $this->_service->getBrandFactory();
 		
-		$this->_viewModel->initialize($brand, $function);
-		$this->_viewModel->keepSearchData(); #預防錯誤的預設
-		
-		$response = $this->_service->export($token);
+		$response = $this->_service->getCarBackup();
 		
 		if ($response->status === FALSE)
-		{
 			$this->_viewModel->fail($response->msg);
-			return view('purchase_product_info.index')->with('viewModel', $this->_viewModel);
-		}
 		else
+			$this->_viewModel->success();
+		
+		$this->_viewModel->carNoList = $response->data;
+		
+		return view('festival.car_backup')->with('viewModel', $this->_viewModel);
+	}
+	
+	/* 春節車次Backup
+	 * @params: request
+	 * @return: view
+	 */
+	public function carBackupSave(Request $request)
+	{
+		$brand 		= $request->input('brand');
+		$factory 	= $request->input('factory');
+		$uploadFile	= $request->file('uploadFile');
+		
+		$validator = Validator::make($request->all(), [
+            'uploadFile' => 'required|file|mimes:xlsx|max:10240',
+        ]);
+ 
+        if ($validator->fails()) 
 		{
-			$fileName = $response->data; 
-			$filePath = Storage::disk('export')->path($fileName);
-			
-			if (file_exists($filePath)) {
-				return response()->download($filePath)->deleteFileAfterSend();
-			}
+			$this->_viewModel->fail('上傳檔案格式錯誤或無法辨識');
+			return view('festival.car_backup')->with('viewModel', $this->_viewModel);
 		}
+		
+		$response = $this->_service->updateCarBackup($brand, $factory, $uploadFile);
+		
+		if ($response->status === FALSE)
+			$this->_viewModel->fail($response->msg);
+		else
+			$this->_viewModel->success($response->msg);
+		
+		$response = $this->_service->getCarBackup();
+		
+		$this->_viewModel->initialize(Functions::FESTIVAL_CAR_BACKUP);
+		$this->_viewModel->brandFactory = $this->_service->getBrandFactory();
+		$this->_viewModel->carNoList = $response->data;
+		
+		return view('festival.car_backup')->with('viewModel', $this->_viewModel);
+	}
+	
+	
+	/* 春節車次變更
+	 * @params: request
+	 * @return: view
+	 */
+	public function cars(Request $request)
+	{
+		$this->_viewModel->initialize(Functions::FESTIVAL_CARS);
+		$this->_viewModel->brandFactory = $this->_service->getBrandFactory();
+		$this->_viewModel->carNoList = [];
+		
+		return view('festival.cars')->with('viewModel', $this->_viewModel);
+	}
+	
+	
+	/* 春節車次 Set car no
+	 * @params: request
+	 * @return: view
+	 */
+	public function assign(Request $request, $date)
+	{
+		$assignDate = $date;
+		
+		if (empty($assignDate))
+			return redirect()->route('lunar.index')->with('msg', '無時間參數');
+		
+		$response = $this->_service->assignCarNo($assignDate);
+		
+		if ($response->status === FALSE)
+			$msg = $response->msg;
+		else
+			$msg = '';
+		
+		return redirect()->route('lunar.search', ['date' => $date])->with('msg', $msg);
+	}
+	
+	/* 春節車次 Restore car no
+	 * @params: request
+	 * @return: view
+	 */
+	public function restore(Request $request, $date)
+	{
+		$restoreDate = $date;
+		
+		if (empty($restoreDate))
+			return redirect()->route('lunar.index')->with('msg', '無時間參數');
+		
+		$response = $this->_service->restoreCarNo($restoreDate);
+		
+		if ($response->status === FALSE)
+			$msg = $response->msg;
+		else
+			$msg = '';
+		
+		return redirect()->route('lunar.search', ['date' => $date])->with('msg', $msg);
 	}
 }

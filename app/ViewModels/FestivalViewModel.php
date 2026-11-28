@@ -6,6 +6,8 @@ use App\ViewModels\Attributes\attrStatus;
 use App\ViewModels\Attributes\attrActionBar;
 use App\ViewModels\Attributes\attrAllowAction;
 use App\ViewModels\Attributes\attrResponse;
+use App\Enums\Brand;
+use App\Enums\Factory;
 use App\Enums\Functions;
 use App\Enums\FormAction;
 use Illuminate\Support\Arr;
@@ -36,27 +38,21 @@ class FestivalViewModel extends Fluent
 	{
 		$this->function = $function;
 		$this->result 	= [];
+		
+		$this->dateConfig	= config('web.purchase.festival.dateRange'); #有包含初幾
+		$this->brands 		= Brand::toArray();
+		$this->factories	= Factory::toArray();
 	}
 	
-	/* Form所屬的參數選項
-	 * @params:  
-	 * @return: void
-	 */
-	private function _setOptions()
-	{
-		$this->_setSearchMode();
-		
-		$opCenterList 	= $this->getPurchaseOpCenterOptions($this->brand);
-		$this->set('options.opCenterList', $opCenterList);
-		
-		$areaList = $this->getPurchaseAreaOptions($this->brand);
-		$this->set('options.areaList', $areaList);
-		
-		list($category, $products) = $this->_service->getProductOptions($this->brand);
-		$this->set('options.category', $category);
-		$this->set('options.products', $products); 
-		
-	}
+	
+	
+	
+	
+	
+	
+	
+	
+	
 	
 	/* 查詢選項
 	 * @params:  
