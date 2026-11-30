@@ -51,9 +51,9 @@
 			</nav>
 		</nav>
 		<ul>
-			<li class="red-text small-text">先查詢確認, 再執行設定新車次或還原</li>
-			<li class="red-text small-text">原車次等於新車次表示已設定, 反之表示已還原</li>
-			<li class="red-text small-text">實際車次不等於原車次表示備份的車次與目前系統設定值不同, 須重新匯入或進系統修正, 否則還原時一律以備份的為主</li>
+			<li class="red-text small-text">先查詢確認, 再執行設定新車次或還原, 無設定的工廠不會顯示</li>
+			<li class="red-text small-text">實際車次等於新車次表示已設定, 反之表示已還原</li>
+			
 		</ul>	
 	</form>
 	

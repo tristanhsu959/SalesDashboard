@@ -410,7 +410,7 @@ class FestivalService
 		catch(Exception $e)
 		{
 			Log::channel('appServiceLog')->error($e->getMessage(), [ __class__, __function__, __line__]);
-			return ResponseLib::initialize()->fail('讀取春節車次設定失敗');
+			return ResponseLib::initialize()->fail('查詢春節車次設定失敗');
 		}
 	}
 	
@@ -447,7 +447,7 @@ class FestivalService
 		catch(Exception $e)
 		{
 			Log::channel('appServiceLog')->error($e->getMessage(), [ __class__, __function__, __line__]);
-			return ResponseLib::initialize()->fail('讀取春節車次設定失敗');
+			return ResponseLib::initialize()->fail('設定春節車次設定失敗');
 		}
 	}
 	
@@ -484,11 +484,50 @@ class FestivalService
 		catch(Exception $e)
 		{
 			Log::channel('appServiceLog')->error($e->getMessage(), [ __class__, __function__, __line__]);
-			return ResponseLib::initialize()->fail('讀取春節車次設定失敗');
+			return ResponseLib::initialize()->fail('還原春節車次設定失敗');
 		}
 	}
 	
 	
+	/* 預估量查詢
+	 * @params: 
+	 * @return: array
+	 */
+	public function getEstimates($queryDate)
+	{
+		try
+		{
+			#單一工廠沒有重複Product,會取得的是四個工廠的合併數據
+			$estimateData = $this->_repository->getEstimates($queryDate);
+			
+			$result = [];
+			
+			#Build product list
+			$result['productList'] = collect($estimateData)->unique('productNo')->mapWithKeys(function($item, $key){
+				#避免字串轉int
+				$temp['productNo']		= $item['productNo'];
+				$temp['productName'] 	= $item['productName'];
+				$temp['unit'] 			= $item['unit'];
+				
+				return ["_{$item['productNo']}" => $temp];
+			})->sortKeys()->all();
+			
+			#Build estimate qty, 要再計算一次sum
+			$result['dateQty'] = collect($estimateData)->groupBy('preDate')->map(function($items, $date){
+				return collect($items)->groupBy('productNo')->map(function($items, $key){
+					return collect($items)->pluck('totalQty')->sum();
+				})->sortKeys()->toArray();
+
+			})->toArray();
+			
+			return ResponseLib::initialize($result)->success();
+		}
+		catch(Exception $e)
+		{
+			Log::channel('appServiceLog')->error($e->getMessage(), [ __class__, __function__, __line__]);
+			return ResponseLib::initialize()->fail('查詢預估量失敗');
+		}
+	}
 	
 	
 	

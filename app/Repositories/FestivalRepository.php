@@ -270,4 +270,60 @@ class FestivalRepository extends Repository
 		return TRUE;
 	}
 	
+	
+	/* 預估量
+	 * @params: array
+	 * @return: array
+	 */
+	public function getEstimates($queryDate)
+	{
+		$factories = array_keys(Factory::toArray());
+		
+		$result = [];
+		foreach($factories as $key => $factory)
+		{
+			$result[$factory] = $this->_getEstimateByDate($factory, $queryDate);
+		}
+		
+		#merge, 先拆開處理, 以免可能需要分工廠
+		$data = [];
+		
+		foreach($result as $factoryData)
+		{
+			$data = collect($data)->merge($factoryData);
+		}
+		
+		return $data->toArray();
+	}
+	
+	/* 預估量
+	 * @params: array
+	 * @return: array
+	 */
+	private function _getEstimateByDate($factory, $queryDate)
+	{
+		$result = [];
+		
+		$db = $this->_getConnectionByFactory($factory);
+		
+		#for testing
+		$result = $db->table('PreOrder_Master_2025 as m')
+					->join('PreOrder_Detail_2025 as d', 'd.PreOrder_SN', '=', 'm.SN')
+					->join('AccBase as a', 'a.AccNo', '=', 'm.Accno')
+					->where('d.Qty', '>', 0)
+					->when($queryDate, function($query) use($queryDate){
+						$query->where('m.Pre_Date', '=', $queryDate);
+					})
+					->select('m.Pre_Date as preDate' , 'd.Sku_Code as productNo', 'd.Sku_Name as productName', 'd.Unit as unit')
+					->addSelect(DB::Raw('SUM(QTY) as totalQty'))
+					->groupBy('m.Pre_Date')
+					->groupBy('d.Sku_Code')
+					->groupBy('d.Sku_Name')
+					->groupBy('d.Unit')
+					->get()
+					->toArray();
+					#->ddRawSQL();
+		return $result;
+	}
+	
 }

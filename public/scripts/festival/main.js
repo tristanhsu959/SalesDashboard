@@ -336,7 +336,28 @@ document.addEventListener('alpine:init', () => {
 		
     }))
 	
-	
+	/*春節總量預估*/
+	Alpine.data('estimateForm', (estimates, dateConfig, formData) => ({
+		estimates: {...estimates},
+		dateConfig: {...dateConfig},
+		
+		formData: {...formData},
+		errors: new Set(),
+		
+		init() {console.log(estimates.dateQty);
+		},
+		
+		validate(){
+			
+			this.errors.clear();
+			
+			this.$store.app.isLoading = true;
+			setTimeout(() => {
+				ui('#estimateForm');
+				this.$refs.estimateForm.submit();
+			}, 50);
+		},
+    }))
 	
 	
 	

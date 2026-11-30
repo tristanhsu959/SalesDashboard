@@ -79,6 +79,7 @@
 	</nav>
 	<ul>
 		<li class="red-text small-text">實際車次為系統資料庫設定值, 原車次是Excel匯入的數據</li>
+		<li class="red-text small-text">實際車次不等於原車次表示備份的車次與目前系統設定值不同, 須重新匯入或進系統修正</li>
 		<li class="red-text small-text"><b class="purple-text">春節車次設定</b>會依據此備份資料執行車次變更及還原</li>
 	</ul>
 	

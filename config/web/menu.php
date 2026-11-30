@@ -202,6 +202,12 @@ return [
 			'style' 	=> ['icon' => 'delivery_truck_bolt', 'color' => 'yellow-text'],
 			'url' 		=> 'festival.cars', 
 		],
+		[
+			'name' 		=> Functions::FESTIVAL_ESTIMATE->label(), 
+			'code'		=> Functions::FESTIVAL_ESTIMATE->value,
+			'style' 	=> ['icon' => 'calculate', 'color' => 'yellow-text'],
+			'url' 		=> 'festival.estimate', 
+		],
 	],
 	
 	MenuGroup::PRODUCT->value => [

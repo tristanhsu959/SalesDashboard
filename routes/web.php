@@ -154,6 +154,11 @@ Route::middleware([AuthMiddleware::class])->group(function(){
 		Route::post('festival/cars/setting', [FestivalController::class, 'carSetting'])->name('festival.car.setting');
 		Route::post('festival/cars/restore', [FestivalController::class, 'carRestore'])->name('festival.car.restore');
 	});
+	
+	Route::middleware([AccessPermissionMiddleware::class . Str::start(Functions::FESTIVAL_ESTIMATE->value, ':')])->group(function(){
+		Route::get('festival/estimate', [FestivalController::class, 'estimate'])->name('festival.estimate');
+		Route::post('festival/estimate/query', [FestivalController::class, 'estimateQuery'])->name('festival.estimate.query');
+	});
 });
 
 
