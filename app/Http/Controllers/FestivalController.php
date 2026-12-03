@@ -296,41 +296,47 @@ class FestivalController extends Controller
 		
 		$this->_viewModel->initialize(Functions::FESTIVAL_ESTIMATE);
 		$this->_viewModel->set('formData.date', $queryDate);
-		$this->_viewModel->set('formData.exportAction', '');
+		$this->_viewModel->set('formData.exportAction', ''); #default
 		
 		$this->_viewModel->estimates = $response->data;
-		#for testing-目前只2026 data
-		$this->_viewModel->dateConfig = [
-		'2026-02-15' => [
-			'weekDay'		=> '星期四',
-			'vacaDate'		=> '小年夜',
-		],
-		'2026-02-16' => [
-			'weekDay'		=> '星期五',
-			'vacaDate'		=> '除夕',
-		],
-		'2026-02-17' => [
-			'weekDay'		=> '星期六',
-			'vacaDate'		=> '初一',
-		],
-		'2026-02-18' => [
-			'weekDay'		=> '星期日',
-			'vacaDate'		=> '初二',
-		],
-		'2026-02-19' => [
-			'weekDay'		=> '星期一',
-			'vacaDate'		=> '初三',
-		],
-		'2026-02-20' => [
-			'weekDay'		=> '星期二',
-			'vacaDate'		=> '初四',
-		],
-		'2026-02-21' => [
-			'weekDay'		=> '星期三',
-			'vacaDate'		=> '初五',
-		],
-	];
+		
+		if (! empty($response->data['dateQty']))
+		{
+			$request->session()->put(FestivalService::CACHE_FESTIVAL_ESTIMATE, $response->data);
+			$routeUrl = route('festival.estimate.export', ['token' => bin2hex(FestivalService::CACHE_FESTIVAL_ESTIMATE)]);
+			$this->_viewModel->set('formData.exportAction', $routeUrl); #hex2bin
+		}
 		
 		return view('festival.estimate')->with('viewModel', $this->_viewModel);
+	}
+	
+	/* 春節總量預估Export
+	 * @params: request
+	 * @return: view
+	 */
+	public function estimateExport(Request $request)
+	{
+		$this->_viewModel->initialize(Functions::FESTIVAL_ESTIMATE);
+		$this->_viewModel->set('formData.date', '0');
+		$this->_viewModel->set('formData.exportAction', ''); #default
+		
+		$sessionKey	= hex2bin($request->input('token'));
+		$exportData = $request->session()->get($sessionKey, []);
+		$response 	= $this->_service->exportEstimatData($exportData);
+		
+		if ($response->status === FALSE)
+		{
+			$this->_viewModel->fail($response->msg);
+			return view('festival.estimate')->with('viewModel', $this->_viewModel);
+		}
+		else
+		{
+			$fileName = $response->data; 
+			$filePath = Storage::disk('export')->path($fileName);
+			
+			if (file_exists($filePath)) {
+				return response()->download($filePath)->deleteFileAfterSend();
+			}
+		}
 	}
 }

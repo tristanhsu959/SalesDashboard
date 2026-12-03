@@ -206,15 +206,12 @@ class FestivalRepository extends Repository
 	 * @params: array
 	 * @return: array
 	 */
-	public function getCarNosFromOrderDB($factoryCode, $testTable = FALSE)
+	public function getCarNosFromOrderDB($factoryCode)
 	{
 		#Local db 一律全取
 		$db = $this->_getConnectionByFactory($factoryCode);
 		
-		#for testing
-		$table = empty($testTable) ? 'AccBase' : 'AccBase_test';
-		
-		$result = $db->table($table)
+		$result = $db->table('AccBase')
 					->where('Store_Flag', '=', 0)
 					->whereNull('CloseDate')
 					->select('AccNo as storeNo', 'CarNo as carNo')
@@ -233,10 +230,9 @@ class FestivalRepository extends Repository
 		#Local db 一律全取
 		$db = $this->_getConnectionByFactory($factoryCode);
 		
-		#for testing
 		$db->transaction(function () use ($db, $factoryData) {
 			foreach ($factoryData as $row) {
-				$db->table('AccBase_test')
+				$db->table('AccBase')
 					->where('AccNo', '=', $row['storeNo'])
 					->update([
 						'CarNo' => $row['carNo']
@@ -259,7 +255,7 @@ class FestivalRepository extends Repository
 		#for testing
 		$db->transaction(function () use ($db, $factoryData) {
 			foreach ($factoryData as $row) {
-				$db->table('AccBase_test')
+				$db->table('AccBase')
 					->where('AccNo', '=', $row['storeNo'])
 					->update([
 						'CarNo' => $row['originalCarNo']
@@ -302,18 +298,19 @@ class FestivalRepository extends Repository
 	 */
 	private function _getEstimateByDate($factory, $queryDate)
 	{
+		#查單日反而慢,可能無index, 先取全部
 		$result = [];
 		
 		$db = $this->_getConnectionByFactory($factory);
 		
 		#for testing
-		$result = $db->table('PreOrder_Master_2025 as m')
-					->join('PreOrder_Detail_2025 as d', 'd.PreOrder_SN', '=', 'm.SN')
+		$result = $db->table('PreOrder_Master as m')
+					->join('PreOrder_Detail as d', 'd.PreOrder_SN', '=', 'm.SN')
 					->join('AccBase as a', 'a.AccNo', '=', 'm.Accno')
 					->where('d.Qty', '>', 0)
-					->when($queryDate, function($query) use($queryDate){
+					/* ->when($queryDate, function($query) use($queryDate){
 						$query->where('m.Pre_Date', '=', $queryDate);
-					})
+					}) */
 					->select('m.Pre_Date as preDate' , 'd.Sku_Code as productNo', 'd.Sku_Name as productName', 'd.Unit as unit')
 					->addSelect(DB::Raw('SUM(QTY) as totalQty'))
 					->groupBy('m.Pre_Date')

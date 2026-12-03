@@ -41,7 +41,7 @@
 	<div class="space"></div>
 
 	<div class="estimate-data">
-		<section class="scrollbar">
+		<section class="scrollbar" x-show="formData.exportAction">
 			<table class="stripes">
 				<thead>
 					<tr>

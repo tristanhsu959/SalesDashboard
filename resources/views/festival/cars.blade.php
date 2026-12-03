@@ -51,9 +51,9 @@
 			</nav>
 		</nav>
 		<ul>
+			<li class="red-text small-text">須先確認有春節車次備份, 此功能才有資料可執行</li>
 			<li class="red-text small-text">先查詢確認, 再執行設定新車次或還原, 無設定的工廠不會顯示</li>
 			<li class="red-text small-text">實際車次等於新車次表示已設定, 反之表示已還原</li>
-			
 		</ul>	
 	</form>
 	

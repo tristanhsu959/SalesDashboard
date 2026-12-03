@@ -24,10 +24,14 @@ use OpenSpout\Writer\XLSX\Writer;
 use OpenSpout\Reader\XLSX\Reader;
 use OpenSpout\Common\Entity\Cell;
 use OpenSpout\Common\Entity\Row;
+use OpenSpout\Common\Entity\Style\Style; 
+use OpenSpout\Common\Entity\Style\CellAlignment;
 
 #當主Service
 class FestivalService
 {
+	const CACHE_FESTIVAL_ESTIMATE = 'festival:estimate';
+	
 	public function __construct(protected FestivalRepository $_repository)
 	{
 	}
@@ -378,6 +382,9 @@ class FestivalService
 		{
 			#取兩個不同來源
 			$backupCarNos = $this->_repository->getCarNosFromBackup($queryDate, $factoryList);
+			if(empty($backupCarNos))
+				return ResponseLib::initialize()->fail('查無春節車次設定');
+			
 			$backupCarNos = collect($backupCarNos)->groupBy('factory');
 			
 			#只取有備份的
@@ -387,7 +394,7 @@ class FestivalService
 			foreach($backupFactory as $factory)
 			{
 				#舊系統DB
-				$carNos = $this->_repository->getCarNosFromOrderDB($factory, TRUE); #true for testing
+				$carNos = $this->_repository->getCarNosFromOrderDB($factory); #true for testing
 				$dbCarNos[$factory] = collect($carNos)->mapWithKeys(function($item, $key){
 					return [$item['storeNo'] => $item['carNo']];
 				})->toArray();
@@ -424,6 +431,9 @@ class FestivalService
 		{
 			#取兩個不同來源
 			$backupCarNos = $this->_repository->getCarNosFromBackup($queryDate, $factoryList);
+			
+			if (empty($backupCarNos))
+				return ResponseLib::initialize()->fail('目前無春節車次備份可設定');
 			
 			$backupCarNos = collect($backupCarNos)->groupBy('factory')->map(function($items, $key){
 				
@@ -462,6 +472,9 @@ class FestivalService
 			#取兩個不同來源
 			$backupCarNos = $this->_repository->getCarNosFromBackup($queryDate, $factoryList);
 			
+			if (empty($backupCarNos))
+				return ResponseLib::initialize()->fail('目前無春節車次備份可還原');
+			
 			$backupCarNos = collect($backupCarNos)->groupBy('factory')->map(function($items, $key){
 				
 				return collect($items)->map(function($item, $key){
@@ -497,10 +510,18 @@ class FestivalService
 	{
 		try
 		{
-			#單一工廠沒有重複Product,會取得的是四個工廠的合併數據
+			#單一工廠沒有重複Product,會取得的是四個工廠的合併數據(改取全部再濾日期)
 			$estimateData = $this->_repository->getEstimates($queryDate);
 			
 			$result = [];
+			
+			#過濾日期
+			$estimateData = collect($estimateData)->filter(function($item, $key) use($queryDate){
+				if (empty($queryDate))
+					return $item;
+				
+				return ($item['preDate'] == $queryDate);
+			})->toArray();
 			
 			#Build product list
 			$result['productList'] = collect($estimateData)->unique('productNo')->mapWithKeys(function($item, $key){
@@ -511,6 +532,7 @@ class FestivalService
 				
 				return ["_{$item['productNo']}" => $temp];
 			})->sortKeys()->all();
+			
 			
 			#Build estimate qty, 要再計算一次sum
 			$result['dateQty'] = collect($estimateData)->groupBy('preDate')->map(function($items, $date){
@@ -529,39 +551,83 @@ class FestivalService
 		}
 	}
 	
-	
-	
-	
-	
-	
-	
-	
-	
-	
-	/* Export data
+	/* Export estimate data
 	 * @params: enum
 	 * @params: date
 	 * @params: date
 	 * @return: array
 	 */
-	public function export($token)
+	public function exportEstimatData($data)
 	{
-		$cacheKey = hex2bin($token);
+		try
+		{
+			if (empty($data))
+				return ResponseLib::initialize()->fail('資料已過期，請重新查詢後下載');
+			
+			$result = $this->_buildEstimateExport($data);
+			
+			#Write export to file
+			$now = now()->format('Y-m-d');
+			$fileName = Str::replaceArray('?', [$now], '春節預購_?.xlsx');
+			$filePath = Storage::disk('export')->path($fileName);
+			
+			$writer = new Writer();
+			$writer->openToFile($filePath);
+			
+			$centerStyle = (new Style())->setCellAlignment(CellAlignment::CENTER);
+			
+			$sheet = $writer->getCurrentSheet();
+			$sheet->setName('春節預購_預估');
+				
+			foreach($result as $data)
+			{
+				$row =  Row::fromValues($data, $centerStyle);
+				$writer->addRow($row);
+			}
+			
+			$writer->close();
+			return ResponseLib::initialize($fileName)->success();
+		}
+		catch(Exception $e)
+		{
+			Log::channel('appServiceLog')->error($e->getMessage(), [ __class__, __function__, __line__]);
+			return ResponseLib::initialize('檔案下載失敗，請重新查詢')->fail();
+		}
+	}
+	
+	/* Build data for export
+	 * @params: array
+	 * @return: array
+	 */
+	private function _buildEstimateExport($data)
+	{
+		$productList	= $data['productList'];
+		$dateQty 		= $data['dateQty'];
+		$dateRange		= array_keys($dateQty);
 		
-		if (! Cache::has($cacheKey))
-			return ResponseLib::initialize()->fail('資料已過期，請重新查詢後下載');
+		$header = collect(['產品代碼', '產品名稱'])->merge($dateRange)->merge(['單位'])->all();
 		
-		$currentUser = AppManager::getCurrentUser();
-		Log::channel('appServiceLog')->info(Str::replaceArray('?', [$currentUser->getAvailableName(), $cacheKey], '[?]Export purchase product info data-?'));
+		$sheet = [];
+		$sheet[] = $header;
 		
-		$sourceData = Cache::get($cacheKey);
-		$type = $sourceData['type'];
+		foreach($productList as $product)
+		{
+			$productNo = $product['productNo'];
+			
+			$row = [];
+			$row[] = $productNo;
+			$row[] = $product['productName'];
+			
+			foreach($dateRange as $date)
+			{
+				$qty = data_get($dateQty, "{$date}.{$productNo}", 0);
+				$row[] = intval($qty);
+			}
+			$row[] = $product['unit'];
+			
+			$sheet[] = $row;
+		}
 		
-		if ($sourceData['type'] == 'info')
-			$service = app(InfoService::class);
-		else
-			return ResponseLib::initialize()->fail('下載檔案發生錯誤，請重新查詢後下載');
-		
-		return $service->export($sourceData);
+		return $sheet;
 	}
 }
