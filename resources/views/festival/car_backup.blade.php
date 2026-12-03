@@ -41,9 +41,12 @@
 			<input type="file" name="uploadFile" accept=".xlsx" @change="validateFile($event);" x-ref="fileInput">
 			<input type="text" :value="uploadFileName">
 			<label>上傳車次Excel</label>
-			<output class="red-text">依Excel內容全覆蓋,每個Sheet須以日期命名</output>
 		</div>
-			
+		<ul>
+			<li class="red-text small-text">依Excel內容全覆蓋，每個Sheet須以日期命名</li>
+			<li class="red-text small-text">Excel格式：第一列:標題(不讀取)，第一欄:門店代號，第二欄:門店名稱，第三欄:原車次，第四欄:新車次</li>
+		</ul>
+		
 		<nav class="group split">
 			<button type="submit" class="left-round light-green large">
 				<i>upload_file</i>
@@ -78,8 +81,8 @@
 		</nav>
 	</nav>
 	<ul>
-		<li class="red-text small-text">實際車次為系統資料庫設定值, 原車次是Excel匯入的數據</li>
-		<li class="red-text small-text">實際車次不等於原車次表示備份的車次與目前系統設定值不同, 須重新匯入或進系統修正</li>
+		<li class="red-text small-text">列表的實際車次為系統資料庫設定值，原車次及新車次是Excel匯入的數據</li>
+		<li class="red-text small-text">列表的實際車次若不等於原車次，表示備份的車次與目前系統設定值不同，須確認後重新匯入</li>
 		<li class="red-text small-text"><b class="purple-text">春節車次設定</b>會依據此備份資料執行車次變更及還原</li>
 	</ul>
 	

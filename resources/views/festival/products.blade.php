@@ -62,9 +62,10 @@
 			<input type="file" name="uploadFile" accept=".xlsx" @change="validateFile($event);" x-ref="fileInput">
 			<input type="text" :value="uploadFileName">
 			<label>上傳產品Excel</label>
-			<output class="red-text">第一欄:產品簡碼, 第二欄:產品名稱(可省略), 第一列:標題不讀取, </output>
 		</div>
-			
+		<ul>
+			<li class="red-text small-text">Excel格式：第一列:標題(不讀取)，第一欄:產品簡碼，第二欄:產品名稱(可省略)</li>
+		</ul>	
 			<!--div class="field label border s3" :class="Helper.hasError(errors, 'cols')">
 				<input type="text" name="cols" value="" x-ref="cols" @input="errors.delete('cols')" >
 				<label>產品代碼欄寬</label>
