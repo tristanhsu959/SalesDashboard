@@ -43,8 +43,9 @@
 			<label>上傳車次Excel</label>
 		</div>
 		<ul>
-			<li class="red-text small-text">依Excel內容全覆蓋，每個Sheet須以日期命名</li>
-			<li class="red-text small-text">Excel格式：第一列:標題(不讀取)，第一欄:門店代號，第二欄:門店名稱，第三欄:原車次，第四欄:新車次</li>
+			<li class="red-text small-text">依Excel內容全覆蓋，每個Sheet須以日期命名，如：2027-02-04</li>
+			<li class="red-text small-text">Excel格式(列)：第一列：標題(不讀取)，第二列開始為資料</li>
+			<li class="red-text small-text">Excel格式(欄)：第一欄：門店代號，第二欄：門店名稱，第三欄：原車次，第四欄：新車次</li>
 		</ul>
 		
 		<nav class="group split">

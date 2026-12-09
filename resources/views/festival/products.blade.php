@@ -64,7 +64,9 @@
 			<label>上傳產品Excel</label>
 		</div>
 		<ul>
-			<li class="red-text small-text">Excel格式：第一列:標題(不讀取)，第一欄:產品簡碼，第二欄:產品名稱(可省略)</li>
+			<li class="red-text small-text">Excel格式(列)：第一列：標題(不讀取)，第二列開始為資料</li>
+			<li class="red-text small-text">Excel格式(欄)：第一欄：產品簡碼，第二欄：產品名稱(可省略)</li>
+			<li class="red-text small-text">只會讀取第一個Sheet，不同日期有不同菜單，要個別匯入</li>
 		</ul>	
 			<!--div class="field label border s3" :class="Helper.hasError(errors, 'cols')">
 				<input type="text" name="cols" value="" x-ref="cols" @input="errors.delete('cols')" >
