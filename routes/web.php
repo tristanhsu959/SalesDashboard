@@ -14,6 +14,7 @@ use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\ForgetPasswordController;
 use App\Http\Controllers\OethAuthController;
 use App\Http\Controllers\AreaManagerController;
+use App\Http\Controllers\FestivalController;
 
 use App\Http\Middleware\AuthMiddleware;
 use App\Http\Middleware\AccessPermissionMiddleware;
@@ -129,7 +130,36 @@ Route::middleware([AuthMiddleware::class])->group(function(){
 		Route::post('role/update', [RoleController::class, 'update'])->name('role.update.post');
 		Route::post('role/delete/{id}', [RoleController::class, 'delete'])->name('role.delete');
 	});*/
-
+	
+	
+	/***** 春節預購 *****/
+	Route::middleware([AccessPermissionMiddleware::class . Str::start(Functions::FESTIVAL_DATE_RANGE->value, ':')])->group(function(){
+		Route::get('festival/date_range', [FestivalController::class, 'dateRange'])->name('festival.date_range');
+		Route::post('festival/date_range/setting', [FestivalController::class, 'dateRangeSetting'])->name('festival.date_range.setting');
+	});
+	
+	Route::middleware([AccessPermissionMiddleware::class . Str::start(Functions::FESTIVAL_PRODUCT->value, ':')])->group(function(){
+		Route::get('festival/product', [FestivalController::class, 'product'])->name('festival.product');
+		Route::post('festival/product/setting', [FestivalController::class, 'productSetting'])->name('festival.product.setting');
+	});
+	
+	Route::middleware([AccessPermissionMiddleware::class . Str::start(Functions::FESTIVAL_CAR_BACKUP->value, ':')])->group(function(){
+		Route::get('festival/car_backup', [FestivalController::class, 'carBackup'])->name('festival.car_backup');
+		Route::post('festival/car_backup/save', [FestivalController::class, 'carBackupSave'])->name('festival.car_backup.save');
+	});
+	
+	Route::middleware([AccessPermissionMiddleware::class . Str::start(Functions::FESTIVAL_CARS->value, ':')])->group(function(){
+		Route::get('festival/cars', [FestivalController::class, 'cars'])->name('festival.cars');
+		Route::post('festival/cars/query', [FestivalController::class, 'carQuery'])->name('festival.car.query');
+		Route::post('festival/cars/setting', [FestivalController::class, 'carSetting'])->name('festival.car.setting');
+		Route::post('festival/cars/restore', [FestivalController::class, 'carRestore'])->name('festival.car.restore');
+	});
+	
+	Route::middleware([AccessPermissionMiddleware::class . Str::start(Functions::FESTIVAL_ESTIMATE->value, ':')])->group(function(){
+		Route::get('festival/estimate', [FestivalController::class, 'estimate'])->name('festival.estimate');
+		Route::post('festival/estimate/query', [FestivalController::class, 'estimateQuery'])->name('festival.estimate.query');
+		Route::get('festival/estimate/export', [FestivalController::class, 'estimateExport'])->name('festival.estimate.export');
+	});
 });
 
 

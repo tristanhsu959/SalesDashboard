@@ -1,0 +1,633 @@
+<?php
+
+namespace App\Services;
+
+use App\Facades\AppManager;
+use App\Repositories\FestivalRepository;
+use App\Libraries\ResponseLib;
+use App\Libraries\HelperLib;
+use App\Enums\Brand;
+use App\Enums\Factory;
+use App\Enums\Functions;
+use App\Enums\Area;
+use Illuminate\Support\Arr;
+use Illuminate\Support\Str;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Fluent;
+use Carbon\CarbonPeriod;
+use Exception;
+use OpenSpout\Writer\Common\Creator\WriterEntityFactory;
+use OpenSpout\Writer\XLSX\Writer;
+use OpenSpout\Reader\XLSX\Reader;
+use OpenSpout\Common\Entity\Cell;
+use OpenSpout\Common\Entity\Row;
+use OpenSpout\Common\Entity\Style\Style; 
+use OpenSpout\Common\Entity\Style\CellAlignment;
+
+#當主Service
+class FestivalService
+{
+	const CACHE_FESTIVAL_ESTIMATE = 'festival:estimate';
+	
+	public function __construct(protected FestivalRepository $_repository)
+	{
+	}
+	
+	/* ====================== 主流程 By Name ====================== */
+	/* Date Range
+	 * @params: 
+	 * @return: array
+	 */
+	public function getDateRange()
+	{
+		try
+		{
+			$data['list'] = config('web.purchase.festival.dateRange');
+			$data['setting'] = [];
+			
+			$setting = $this->_repository->getDateRange();
+			$data['setting'] = collect($setting)->flatten()->all();
+			
+			return ResponseLib::initialize($data)->success();
+		}
+		catch(Exception $e)
+		{
+			Log::channel('appServiceLog')->error($e->getMessage(), [ __class__, __function__, __line__]);
+			return ResponseLib::initialize($data)->fail('讀取春節日期失敗');
+		}
+	}
+	
+	/* Date Range
+	 * @params: array
+	 * @return: array
+	 */
+	public function setDateRange($businessDate)
+	{
+		try
+		{
+			$data['list'] = config('web.purchase.festival.dateRange');
+			$data['setting'] = [];
+			
+			$this->_repository->setDateRange($businessDate, $data['list']);
+			$setting = $this->_repository->getDateRange();
+			$data['setting'] = collect($setting)->flatten()->all();
+			
+			return ResponseLib::initialize($data)->success();
+		}
+		catch(Exception $e)
+		{
+			Log::channel('appServiceLog')->error($e->getMessage(), [ __class__, __function__, __line__]);
+			return ResponseLib::initialize($data)->fail('設定春節日期失敗');
+		}
+	}
+	
+	/* brand and factory
+	 * @params: 
+	 * @return: array
+	 */
+	public function getBrandFactory($brand = NULL)
+	{
+		$data = [];
+		$data[Brand::BAFANG->value] = [Factory::TP->value => Factory::TP->label(), Factory::KH->value => Factory::KH->label()];
+		$data[Brand::BUYGOOD->value] = [Factory::TS->value => Factory::TS->label(), Factory::RL->value => Factory::RL->label()];
+		
+		if (empty($brand))
+			return $data;
+		else
+			return $data[$brand];
+	}
+	
+	/* Enabled Products
+	 * @params: 
+	 * @return: array
+	 */
+	public function getProducts()
+	{
+		try
+		{
+			$products = [];
+			$dateRange = array_keys(config('web.purchase.festival.dateRange'));
+			$factoryList = collect($this->getBrandFactory())->collapse()->keys();
+			
+			foreach($factoryList as $factory)
+			{
+				$products[$factory] = $this->_repository->getProducts($factory);
+			}
+			
+			$products = collect($products)->map(function($items, $key){
+				return collect($items)->groupBy('preDate')->toArray();
+			});
+			
+			#補全日期
+			$products = $products->map(function($items, $key) use($dateRange){
+				$dataDate = array_keys($items);
+				$temp = [];
+				
+				foreach($dateRange as $date)
+				{
+					if (in_array($date, $dataDate))
+						$temp[$date] = $items[$date];
+					else
+						$temp[$date] = [];
+				}
+				
+				return $temp;
+			});
+			
+			return ResponseLib::initialize($products)->success();
+		}
+		catch(Exception $e)
+		{
+			Log::channel('appServiceLog')->error($e->getMessage(), [ __class__, __function__, __line__]);
+			return ResponseLib::initialize()->fail('讀取春節預購產品失敗');
+		}
+	}
+	
+	/* Enabled Products
+	 * @params: 
+	 * @return: array
+	 */
+	public function setProducts($brand, $factory, $dates, $uploadFile)
+	{
+		try
+		{
+			$rawProducts 	= $this->_readProductContent($uploadFile);
+			$products		= $this->_parsingProductData($rawProducts, $dates);
+			
+			if (empty($factory))
+				$factoryList = array_keys($this->getBrandFactory($brand));
+			
+			foreach($factory as $factoryCode)
+			{
+				$this->_repository->updateProducts($factoryCode, $products);
+			}
+			
+			return ResponseLib::initialize()->success();
+		}
+		catch(Exception $e)
+		{
+			Log::channel('appServiceLog')->error($e->getMessage(), [ __class__, __function__, __line__]);
+			return ResponseLib::initialize()->fail('設定春節預購產品失敗');
+		}
+	}
+	
+	/* Read Excel Data
+	 * @params: object
+	 * @return: array
+	 */
+	private function _readProductContent($uploadFile)
+	{
+		$realPath = $uploadFile->getRealPath();
+		
+        $reader = new Reader();
+        $reader->open($realPath);
+
+        $result = [];
+		
+		#結果放成同一維array即可
+        foreach ($reader->getSheetIterator() as $sheet) 
+		{
+            foreach ($sheet->getRowIterator() as $index => $row) 
+			{
+				#排除Header
+				if ($index == 1)
+					continue;
+				
+				/* $rowData = $row->toArray();
+                $result[] = $rowData; */ 
+				
+				$cells = $row->getCells();
+				
+				foreach ($cells as $key => $cell) 
+				{
+					#取得儲存格的實際值
+					if ($key == 0)
+						$result[] = str_pad((string) $cell->getValue(), 4, '0', STR_PAD_LEFT);
+				}
+            }
+        }
+		
+		$reader->close();
+		
+		return $result;
+	}
+	
+	/* Parsing data for product
+	 * @params: object
+	 * @return: array
+	 */
+	private function _parsingProductData($content, $dates)
+	{
+		$data = [];
+		
+		foreach($dates as $date)
+		{
+			$data[$date] = collect($content)->filter(function ($item, $key){
+				if (empty($item))
+					return FALSE;
+				
+				if (! ctype_digit($item)) #非簡碼格式
+					return FALSE;
+				
+				return TRUE;
+			})->sort()->toArray();
+		}
+		
+		return $data;
+	}
+	
+	/* 車次備份
+	 * @params: 
+	 * @return: array
+	 */
+	public function getCarBackup()
+	{
+		try
+		{
+			$carNos = $this->_repository->getCarNosBackup();
+			$backupFactory = collect($carNos)->pluck('factory')->unique()->toArray();
+			
+			$dbCarNos = [];
+			
+			foreach($backupFactory as $factory)
+			{
+				#舊系統DB
+				$factoryCarNos = $this->_repository->getCarNosFromOrderDB($factory);
+				$dbCarNos[$factory] = collect($factoryCarNos)->mapWithKeys(function($item, $key){
+					return [$item['storeNo'] => $item['carNo']];
+				})->toArray();
+			}
+			
+			$carList = collect($carNos)->groupBy('factory')->map(function($items, $key) use($dbCarNos){
+				$realSetting = data_get($dbCarNos, $key, []);
+				
+				return collect($items)->map(function($item, $key) use($realSetting){
+					$item['realCarNo'] 	= data_get($realSetting, $item['storeNo'], '');
+					$item['isMatch']	= $item['originalCarNo'] == $item['realCarNo'];
+					
+					return $item;
+				})->groupBy('assignDate')->toArray();
+				
+			})->toArray();
+			
+			return ResponseLib::initialize($carList)->success();
+		}
+		catch(Exception $e)
+		{
+			Log::channel('appServiceLog')->error($e->getMessage(), [ __class__, __function__, __line__]);
+			return ResponseLib::initialize()->fail('讀取春節車次備份失敗');
+		}
+	}
+	
+	/* 車次備份
+	 * @params: 
+	 * @return: array
+	 */
+	public function updateCarBackup($brand, $factory, $uploadFile)
+	{
+		try
+		{
+			$dateRange 	= array_keys(config('web.purchase.festival.dateRange'));
+			$rawCars	= $this->_readCarContent($uploadFile, $dateRange);
+			$carNos		= $this->_parsingCarNo($rawCars, $factory);
+			
+			$this->_repository->backupCarNos($factory, $carNos);
+			
+			return ResponseLib::initialize()->success('設定完成');
+		}
+		catch(Exception $e)
+		{
+			Log::channel('appServiceLog')->error($e->getMessage(), [ __class__, __function__, __line__]);
+			return ResponseLib::initialize()->fail('備份春節車次失敗');
+		}
+	}
+	
+	/* Read Excel Data
+	 * @params: object
+	 * @return: array
+	 */
+	private function _readCarContent($uploadFile, $dateRange)
+	{
+		$realPath = $uploadFile->getRealPath();
+		
+        $reader = new Reader();
+        $reader->open($realPath);
+
+        $sheetData = [];
+		
+		foreach ($reader->getSheetIterator() as $sheet) 
+		{
+			$result = [];
+			$sheetDate = $sheet->getName();
+			
+			if (! in_array($sheetDate, $dateRange))
+				continue;
+			
+            foreach ($sheet->getRowIterator() as $index => $row) 
+			{
+				#排除Header
+				if ($index == 1)
+					continue;
+				
+				$result[] = $row->toArray();
+            }
+			
+			$sheetData[$sheetDate] = $result;
+        }
+		
+		$reader->close();
+		
+		if (empty($sheetData))
+			throw new Exception('備份春節車次失敗');
+			
+		return $sheetData;
+	}
+	
+	/* Parsing data for car no
+	 * @params: object
+	 * @return: array
+	 */
+	private function _parsingCarNo($rawCars, $factory)
+	{
+		$data = [];
+		
+		$data = collect($rawCars)->map(function ($items, $date) use($factory){
+			
+			return collect($items)->map(function($item, $key) use($factory, $date){
+				$temp['factory'] 		= $factory;
+				$temp['storeNo'] 		= (string)$item[0];
+				$temp['storeName'] 		= $item[1];
+				$temp['originalCarNo']	= $item[2];
+				$temp['carNo']			= (string)$item[3];
+				$temp['assignDate']		= $date;
+				
+				return $temp;
+			})->toArray();
+		});
+		
+		return $data;
+	}
+	
+	
+	/* 車次設定查詢
+	 * @params: 
+	 * @return: array
+	 */
+	public function queryCarNos($queryDate, $factoryList)
+	{
+		try
+		{
+			#取兩個不同來源
+			$backupCarNos = $this->_repository->getCarNosFromBackup($queryDate, $factoryList);
+			if(empty($backupCarNos))
+				return ResponseLib::initialize()->fail('查無春節車次設定');
+			
+			$backupCarNos = collect($backupCarNos)->groupBy('factory');
+			
+			#只取有備份的
+			$backupFactory = $backupCarNos->keys()->all();
+			$dbCarNos = [];
+			
+			foreach($backupFactory as $factory)
+			{
+				#舊系統DB
+				$carNos = $this->_repository->getCarNosFromOrderDB($factory); #true for testing
+				$dbCarNos[$factory] = collect($carNos)->mapWithKeys(function($item, $key){
+					return [$item['storeNo'] => $item['carNo']];
+				})->toArray();
+			}
+			
+			#整合
+			$result = $backupCarNos->map(function($items, $key) use($dbCarNos){
+				$realSetting = data_get($dbCarNos, $key, []);
+				
+				return collect($items)->map(function($item, $key) use($realSetting){
+					$item['realCarNo'] = data_get($realSetting, "{$item['storeNo']}", '');
+					$item['isMatch'] = $item['originalCarNo'] == $item['realCarNo'];
+					return $item;
+				})->toArray();
+				
+			})->toArray();
+			
+			return ResponseLib::initialize($result)->success();
+		}
+		catch(Exception $e)
+		{
+			Log::channel('appServiceLog')->error($e->getMessage(), [ __class__, __function__, __line__]);
+			return ResponseLib::initialize()->fail('查詢春節車次設定失敗');
+		}
+	}
+	
+	/* 新車次設定
+	 * @params: 
+	 * @return: array
+	 */
+	public function settingCarNos($queryDate, $factoryList)
+	{
+		try
+		{
+			#取兩個不同來源
+			$backupCarNos = $this->_repository->getCarNosFromBackup($queryDate, $factoryList);
+			
+			if (empty($backupCarNos))
+				return ResponseLib::initialize()->fail('目前無春節車次備份可設定');
+			
+			$backupCarNos = collect($backupCarNos)->groupBy('factory')->map(function($items, $key){
+				
+				return collect($items)->map(function($item, $key){
+					$temp['storeNo']	= $item['storeNo'];
+					$temp['carNo'] 		= $item['carNo'];
+				
+					return $temp;
+				})->toArray();
+				
+			})->toArray();
+			
+			foreach($backupCarNos as $factory => $factoryData)
+			{
+				#舊系統DB
+				$result = $this->_repository->setNewCarNosToOrderDB($factory, $factoryData);
+			}
+			
+			return ResponseLib::initialize()->success();
+		}
+		catch(Exception $e)
+		{
+			Log::channel('appServiceLog')->error($e->getMessage(), [ __class__, __function__, __line__]);
+			return ResponseLib::initialize()->fail('設定春節車次設定失敗');
+		}
+	}
+	
+	/* 車次還原
+	 * @params: 
+	 * @return: array
+	 */
+	public function restoreCarNos($queryDate, $factoryList)
+	{
+		try
+		{
+			#取兩個不同來源
+			$backupCarNos = $this->_repository->getCarNosFromBackup($queryDate, $factoryList);
+			
+			if (empty($backupCarNos))
+				return ResponseLib::initialize()->fail('目前無春節車次備份可還原');
+			
+			$backupCarNos = collect($backupCarNos)->groupBy('factory')->map(function($items, $key){
+				
+				return collect($items)->map(function($item, $key){
+					$temp['storeNo']		= $item['storeNo'];
+					$temp['originalCarNo'] 	= $item['originalCarNo'];
+				
+					return $temp;
+				})->toArray();
+				
+			})->toArray();
+			
+			foreach($backupCarNos as $factory => $factoryData)
+			{
+				#舊系統DB
+				$result = $this->_repository->restoreCarNosToOrderDB($factory, $factoryData);
+			}
+			
+			return ResponseLib::initialize()->success();
+		}
+		catch(Exception $e)
+		{
+			Log::channel('appServiceLog')->error($e->getMessage(), [ __class__, __function__, __line__]);
+			return ResponseLib::initialize()->fail('還原春節車次設定失敗');
+		}
+	}
+	
+	
+	/* 預估量查詢
+	 * @params: 
+	 * @return: array
+	 */
+	public function getEstimates($queryDate)
+	{
+		try
+		{
+			#單一工廠沒有重複Product,會取得的是四個工廠的合併數據(改取全部再濾日期)
+			$estimateData = $this->_repository->getEstimates($queryDate);
+			
+			$result = [];
+			
+			#過濾日期
+			$estimateData = collect($estimateData)->filter(function($item, $key) use($queryDate){
+				if (empty($queryDate))
+					return $item;
+				
+				return ($item['preDate'] == $queryDate);
+			})->toArray();
+			
+			#Build product list
+			$result['productList'] = collect($estimateData)->unique('productNo')->mapWithKeys(function($item, $key){
+				#避免字串轉int
+				$temp['productNo']		= $item['productNo'];
+				$temp['productName'] 	= $item['productName'];
+				$temp['unit'] 			= $item['unit'];
+				
+				return ["_{$item['productNo']}" => $temp];
+			})->sortKeys()->all();
+			
+			
+			#Build estimate qty, 要再計算一次sum
+			$result['dateQty'] = collect($estimateData)->groupBy('preDate')->map(function($items, $date){
+				return collect($items)->groupBy('productNo')->map(function($items, $key){
+					return collect($items)->pluck('totalQty')->sum();
+				})->sortKeys()->toArray();
+
+			})->toArray();
+			
+			return ResponseLib::initialize($result)->success();
+		}
+		catch(Exception $e)
+		{
+			Log::channel('appServiceLog')->error($e->getMessage(), [ __class__, __function__, __line__]);
+			return ResponseLib::initialize()->fail('查詢預估量失敗');
+		}
+	}
+	
+	/* Export estimate data
+	 * @params: enum
+	 * @params: date
+	 * @params: date
+	 * @return: array
+	 */
+	public function exportEstimatData($data)
+	{
+		try
+		{
+			if (empty($data))
+				return ResponseLib::initialize()->fail('資料已過期，請重新查詢後下載');
+			
+			$result = $this->_buildEstimateExport($data);
+			
+			#Write export to file
+			$now = now()->format('Y-m-d');
+			$fileName = Str::replaceArray('?', [$now], '春節預購_?.xlsx');
+			$filePath = Storage::disk('export')->path($fileName);
+			
+			$writer = new Writer();
+			$writer->openToFile($filePath);
+			
+			$centerStyle = (new Style())->setCellAlignment(CellAlignment::CENTER);
+			
+			$sheet = $writer->getCurrentSheet();
+			$sheet->setName('春節預購_預估');
+				
+			foreach($result as $data)
+			{
+				$row =  Row::fromValues($data, $centerStyle);
+				$writer->addRow($row);
+			}
+			
+			$writer->close();
+			return ResponseLib::initialize($fileName)->success();
+		}
+		catch(Exception $e)
+		{
+			Log::channel('appServiceLog')->error($e->getMessage(), [ __class__, __function__, __line__]);
+			return ResponseLib::initialize('檔案下載失敗，請重新查詢')->fail();
+		}
+	}
+	
+	/* Build data for export
+	 * @params: array
+	 * @return: array
+	 */
+	private function _buildEstimateExport($data)
+	{
+		$productList	= $data['productList'];
+		$dateQty 		= $data['dateQty'];
+		$dateRange		= array_keys($dateQty);
+		
+		$header = collect(['產品代碼', '產品名稱'])->merge($dateRange)->merge(['單位'])->all();
+		
+		$sheet = [];
+		$sheet[] = $header;
+		
+		foreach($productList as $product)
+		{
+			$productNo = $product['productNo'];
+			
+			$row = [];
+			$row[] = $productNo;
+			$row[] = $product['productName'];
+			
+			foreach($dateRange as $date)
+			{
+				$qty = data_get($dateQty, "{$date}.{$productNo}", 0);
+				$row[] = intval($qty);
+			}
+			$row[] = $product['unit'];
+			
+			$sheet[] = $row;
+		}
+		
+		return $sheet;
+	}
+}

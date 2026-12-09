@@ -176,6 +176,40 @@ return [
 		],
 	],
 	
+	#春節預購(舊系統)
+	MenuGroup::FESTIVAL->value => [
+		[
+			'name' 		=> Functions::FESTIVAL_DATE_RANGE->label(), 
+			'code'		=> Functions::FESTIVAL_DATE_RANGE->value,
+			'style' 	=> ['icon' => 'date_range', 'color' => 'yellow-text'],
+			'url' 		=> 'festival.date_range', 
+		],
+		[
+			'name' 		=> Functions::FESTIVAL_PRODUCT->label(), 
+			'code'		=> Functions::FESTIVAL_PRODUCT->value,
+			'style' 	=> ['icon' => 'inventory_2', 'color' => 'yellow-text'],
+			'url' 		=> 'festival.product', 
+		],
+		[
+			'name' 		=> Functions::FESTIVAL_CAR_BACKUP->label(), 
+			'code'		=> Functions::FESTIVAL_CAR_BACKUP->value,
+			'style' 	=> ['icon' => 'save', 'color' => 'yellow-text'],
+			'url' 		=> 'festival.car_backup', 
+		],
+		[
+			'name' 		=> Functions::FESTIVAL_CARS->label(), 
+			'code'		=> Functions::FESTIVAL_CARS->value,
+			'style' 	=> ['icon' => 'delivery_truck_bolt', 'color' => 'yellow-text'],
+			'url' 		=> 'festival.cars', 
+		],
+		[
+			'name' 		=> Functions::FESTIVAL_ESTIMATE->label(), 
+			'code'		=> Functions::FESTIVAL_ESTIMATE->value,
+			'style' 	=> ['icon' => 'calculate', 'color' => 'yellow-text'],
+			'url' 		=> 'festival.estimate', 
+		],
+	],
+	
 	MenuGroup::PRODUCT->value => [
 		[
 			'name' 		=> Functions::PRODUCT->label(), #產品基本資料,

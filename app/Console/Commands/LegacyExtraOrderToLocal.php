@@ -37,22 +37,23 @@ class LegacyExtraOrderToLocal extends Command
 			
 			$argStDate 	= $this->argument('argStDate');
 			$argEndDate = $this->argument('argEndDate');
-		
+			
+			#目前改為只會更新前兩天
 			list($stDate, $endDate) = $this->_getParams($argStDate, $argEndDate);
 			
 			Log::channel('commandLog')->info(Str::replaceArray('?', [$stDate, $endDate], "Params:?~? -----"));
 			
 			$orderData = $this->_fetchOrder($stDate, $endDate);
 			
-			$this->_removeLocalData($stDate);
+			$this->_removeLocalData($stDate, $endDate);
 			
 			$this->_updateToLocal($orderData);
 			
-			Log::channel('commandLog')->info(Str::replaceArray('?', [count($orderData), now()], "Fetch buygood data completed:? ----- ?"), [ __class__, __function__, __line__]);
+			Log::channel('commandLog')->info(Str::replaceArray('?', [count($orderData), now()], "Fetch extra data completed:? ----- ?"), [ __class__, __function__, __line__]);
 		}
 		catch(Exception $e)
 		{
-			Log::channel('commandLog')->error('Fetch buygood data : ' . $e->getMessage(), [ __class__, __function__, __line__]);
+			Log::channel('commandLog')->error('Fetch extra data : ' . $e->getMessage(), [ __class__, __function__, __line__]);
 			$this->fail($e->getMessage());
 		}
     }
@@ -64,7 +65,7 @@ class LegacyExtraOrderToLocal extends Command
 		
 		if (empty($argStDate) && empty($argEndDate))
 		{
-			$stDate = Carbon::yesterday()->format('Y-m-d 00:00:00');
+			$stDate = Carbon::today()->subDays(2)->format('Y-m-d 00:00:00'); #Carbon::yesterday()->subDays(2)->format('Y-m-d 00:00:00');
 			$endDate= Carbon::today()->format('Y-m-d 00:00:00');
 		}
 		else
@@ -114,18 +115,20 @@ class LegacyExtraOrderToLocal extends Command
 		return $result;
 	}
 	
-	private function _removeLocalData($stDate)
+	private function _removeLocalData($stDate, $endDate)
 	{
 		#先刪除以免萬一
 		if (empty($stDate))
 			return TRUE;
 		
-		$stDate = Carbon::parse($stDate)->format('Y-m-d');
+		$stDate 	= Carbon::parse($stDate)->format('Y-m-d');
+		$endDate	= Carbon::parse($endDate)->format('Y-m-d');
 		
 		$query = DB::connection('SalesDashboard');
 		
 		$query->table('legacy_extra_order')
-				->where('expectedDate', '=', $stDate)
+				->where('expectedDate', '>=', $stDate)
+				->where('expectedDate', '<', $endDate)
 				->delete();
 		
 		return TRUE;
