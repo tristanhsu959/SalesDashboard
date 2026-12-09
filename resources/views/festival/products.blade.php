@@ -115,7 +115,7 @@
 							<template x-for="(dateItems, date) in list" :key="date">
 							<tr>
 								<th>
-									<span x-text="date"></span>
+									<span x-text="`${date} ${dateConfig[date]['vacaDate']}`"></span>
 									<span class="badge none" x-text="list[date].length"></span>
 								</th>
 								<template x-for="(item, idx) in dateItems" :key="idx">
