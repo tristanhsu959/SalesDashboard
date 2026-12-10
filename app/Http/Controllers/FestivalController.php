@@ -339,4 +339,50 @@ class FestivalController extends Controller
 			}
 		}
 	}
+	
+	/* 春節訂購狀態
+	 * @params: request
+	 * @return: view
+	 */
+	public function orderStatus(Request $request)
+	{
+		$this->_viewModel->initialize(Functions::FESTIVAL_STATUS);
+		$this->_viewModel->brandFactory = $this->_service->getBrandFactory();
+		$this->_viewModel->set('formData.factory', '');
+		$this->_viewModel->set('formData.exportAction', '');
+		$this->_viewModel->storeList = [];
+		
+		return view('festival.order_status')->with('viewModel', $this->_viewModel);
+	}
+	
+	/* 春節訂購狀態-Query
+	 * @params: request
+	 * @return: view
+	 */
+	public function orderStatusQuery(Request $request)
+	{
+		$factory = $request->input('factory');
+		
+		/* $response = $this->_service->getOrderStatus($factory);
+		
+		if ($response->status === FALSE)
+			$this->_viewModel->fail($response->msg);
+		else
+			$this->_viewModel->success(); */
+		
+		$this->_viewModel->initialize(Functions::FESTIVAL_STATUS);
+		$this->_viewModel->set('formData.factory', $factory);
+		$this->_viewModel->set('formData.exportAction', ''); #default
+		
+		$this->_viewModel->storeList = [];#$response->data;
+		
+		/* if (! empty($response->data['dateQty']))
+		{
+			$request->session()->put(FestivalService::CACHE_FESTIVAL_ESTIMATE, $response->data);
+			$routeUrl = route('festival.estimate.export', ['token' => bin2hex(FestivalService::CACHE_FESTIVAL_ESTIMATE)]);
+			$this->_viewModel->set('formData.exportAction', $routeUrl); #hex2bin
+		} */
+		
+		return view('festival.order_status')->with('viewModel', $this->_viewModel);
+	}
 }

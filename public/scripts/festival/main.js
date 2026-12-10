@@ -359,7 +359,35 @@ document.addEventListener('alpine:init', () => {
 		},
     }))
 	
-	
+	/*春節訂購狀態*/
+	Alpine.data('statusForm', (storeList, factories, formData) => ({
+		storeList: {...storeList},
+		factories: {...factories},
+		
+		formData: {...formData},
+		errors: new Set(),
+		
+		init() {
+		},
+		
+		validate(){
+			console.log(this.formData);
+			this.errors.clear();
+			
+			if (this.formData.factory == '')
+			{
+				this.errors.add('factory');
+				Alpine.store('toast').notify('請勾選工廠');
+				return false;
+			}
+			
+			this.$store.app.isLoading = true;
+			setTimeout(() => {
+				ui('#statusForm');
+				this.$refs.statusForm.submit();
+			}, 50);
+		},
+    }))
 	
 	
 });

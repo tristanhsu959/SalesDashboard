@@ -143,6 +143,12 @@ Route::middleware([AuthMiddleware::class])->group(function(){
 		Route::post('festival/product/setting', [FestivalController::class, 'productSetting'])->name('festival.product.setting');
 	});
 	
+	Route::middleware([AccessPermissionMiddleware::class . Str::start(Functions::FESTIVAL_STATUS->value, ':')])->group(function(){
+		Route::get('festival/order_status', [FestivalController::class, 'orderStatus'])->name('festival.order_status');
+		Route::post('festival/order_status/query', [FestivalController::class, 'orderStatusQuery'])->name('festival.order_status.query');
+		Route::get('festival/order_status/export', [FestivalController::class, 'orderStatusExport'])->name('festival.order_status.export');
+	});
+	
 	Route::middleware([AccessPermissionMiddleware::class . Str::start(Functions::FESTIVAL_CAR_BACKUP->value, ':')])->group(function(){
 		Route::get('festival/car_backup', [FestivalController::class, 'carBackup'])->name('festival.car_backup');
 		Route::post('festival/car_backup/save', [FestivalController::class, 'carBackupSave'])->name('festival.car_backup.save');
