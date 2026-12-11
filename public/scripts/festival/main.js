@@ -360,9 +360,10 @@ document.addEventListener('alpine:init', () => {
     }))
 	
 	/*春節訂購狀態*/
-	Alpine.data('statusForm', (storeList, factories, formData) => ({
-		storeList: {...storeList},
+	Alpine.data('statusForm', (storeList, factories, dateConfig, formData) => ({
 		factories: {...factories},
+		dateConfig: {...dateConfig},
+		storeList: {...storeList},
 		
 		formData: {...formData},
 		errors: new Set(),
@@ -371,7 +372,7 @@ document.addEventListener('alpine:init', () => {
 		},
 		
 		validate(){
-			console.log(this.formData);
+			
 			this.errors.clear();
 			
 			if (this.formData.factory == '')

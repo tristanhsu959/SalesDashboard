@@ -92,7 +92,7 @@
 		<i>upload_file</i>
 		<span>匯入菜單</span>
 	</button>
-	<div class="products">
+	<div class="products scroll">
 		<div class="tabs cyan-text">
 			<template x-for="(name, code) in factories" :key="code">
 				<a :class="{'active':activeTab == code}" :data-ui=`#${code}` @click="activeTab = code" x-text="name"></a>

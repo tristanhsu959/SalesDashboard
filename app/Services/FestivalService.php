@@ -30,7 +30,8 @@ use OpenSpout\Common\Entity\Style\CellAlignment;
 #當主Service
 class FestivalService
 {
-	const CACHE_FESTIVAL_ESTIMATE = 'festival:estimate';
+	const CACHE_FESTIVAL_ESTIMATE 	= 'festival:estimate';
+	const CACHE_FESTIVAL_STATUS		= 'festival:status';
 	
 	public function __construct(protected FestivalRepository $_repository)
 	{
@@ -552,9 +553,7 @@ class FestivalService
 	}
 	
 	/* Export estimate data
-	 * @params: enum
-	 * @params: date
-	 * @params: date
+	 * @params: array
 	 * @return: array
 	 */
 	public function exportEstimatData($data)
@@ -629,5 +628,155 @@ class FestivalService
 		}
 		
 		return $sheet;
+	}
+	
+	/* 訂貨狀態
+	 * @params: 
+	 * @return: array
+	 */
+	public function getOrderStatus($factory)
+	{
+		try
+		{
+			#取單一工廠全部天數
+			$dateRange = config('web.purchase.festival.dateRange');
+			$storeData = $this->_repository->getOrderStatus($factory, $dateRange);
+			
+			$storeList = [];
+			
+			$storeList = collect($storeData)->groupBy('storeId')->map(function($items, $key){
+				
+				$temp['storeId']	= $items->pluck('storeId')->first();
+				$temp['storeName'] 	= $items->pluck('storeName')->first();
+				$temp['carNo']		= $items->pluck('carNo')->first();
+				
+				$temp['dayStatus'] = collect($items)->mapWithKeys(function($item, $key){
+					$onBusiness = boolval($item['onBusiness']);
+					$qty		= intval($item['qty']);
+					
+					$data['onBusiness'] = $onBusiness;
+					
+					if ($onBusiness && $qty > 0)
+					{
+						$data['status'] = TRUE; #判別正常/異常
+						$data['desc']	= '營業';
+					}
+					else if ($onBusiness && $qty <= 0)
+					{
+						$data['status'] = FALSE;
+						$data['desc']	= '營業-未訂貨';
+					}
+					else if (! $onBusiness && $qty > 0)
+					{
+						$data['status'] = FALSE;
+						$data['desc']	= '店休-已訂貨';
+					}
+					else if (! $onBusiness && $qty <= 0)
+					{
+						$data['status'] = TRUE;
+						$data['desc']	= '店休';
+					}
+					
+					return [$item['preOrderDate'] => $data];
+				})->toArray();
+				
+				return $temp;
+			})->values()->toArray();
+			
+			return ResponseLib::initialize($storeList)->success();
+		}
+		catch(Exception $e)
+		{
+			Log::channel('appServiceLog')->error($e->getMessage(), [ __class__, __function__, __line__]);
+			return ResponseLib::initialize()->fail('讀取春節訂購狀態失敗');
+		}
+	}
+	
+	/* Export status data
+	 * @params: array
+	 * @return: array
+	 */
+	public function exportStatusData($factory, $data)
+	{
+		try
+		{
+			if (empty($data))
+				return ResponseLib::initialize()->fail('資料已過期，請重新查詢後下載');
+			
+			$factoryName = Factory::tryFrom($factory)->label();
+			
+			$result = $this->_buildStatusExport($data);
+			
+			#Write export to file
+			$now = now()->format('Y-m-d');
+			$fileName = Str::replaceArray('?', [$factoryName, $now], '春節營業狀態_?_?.xlsx');
+			$filePath = Storage::disk('export')->path($fileName);
+			
+			$writer = new Writer();
+			$writer->openToFile($filePath);
+			
+			$centerStyle = (new Style())->setCellAlignment(CellAlignment::CENTER);
+			
+			$index = 0;
+			foreach($result as $date => $sheetData)
+			{
+				$sheet = ($index == 0) ? $writer->getCurrentSheet() : $writer->addNewSheetAndMakeItCurrent();
+				$sheet->setName($date);
+				
+				foreach($sheetData as $sheetRow)
+				{
+					$row =  Row::fromValues($sheetRow, $centerStyle);
+					$writer->addRow($row);
+				}
+				
+				$index++;
+			}
+			
+			$writer->close();
+			return ResponseLib::initialize($fileName)->success();
+		}
+		catch(Exception $e)
+		{
+			Log::channel('appServiceLog')->error($e->getMessage(), [ __class__, __function__, __line__]);
+			return ResponseLib::initialize('檔案下載失敗，請重新查詢')->fail();
+		}
+	}
+	
+	/* Build data for export
+	 * @params: array
+	 * @return: array
+	 */
+	private function _buildStatusExport($data)
+	{
+		$dateRange	= array_keys(config('web.purchase.festival.dateRange'));
+		$header 	= ['門店代碼', '門店名稱', '原車次', '新車次'];
+		
+		$sheets = [];
+		foreach($dateRange as $date)
+		{
+			$sheetData = [];
+			$sheetData[] = $header;
+			
+			foreach($data as $store)
+			{
+				$onBusiness = $store['dayStatus'][$date]['onBusiness'];
+				
+				if ($onBusiness == FALSE)
+					continue;
+				
+				$row = [];
+			
+				$row[] = $store['storeId'];
+				$row[] = $store['storeName'];
+				$row[] = $store['carNo'];
+				$row[] = '';
+				
+				$sheetData[] = $row;
+			}
+			
+			$sheets[$date] = $sheetData; 
+		}
+
+		return $sheets;
 	}
 }

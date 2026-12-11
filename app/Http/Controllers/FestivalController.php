@@ -363,26 +363,60 @@ class FestivalController extends Controller
 	{
 		$factory = $request->input('factory');
 		
-		/* $response = $this->_service->getOrderStatus($factory);
+		$response = $this->_service->getOrderStatus($factory);
 		
 		if ($response->status === FALSE)
 			$this->_viewModel->fail($response->msg);
 		else
-			$this->_viewModel->success(); */
+			$this->_viewModel->success();
 		
 		$this->_viewModel->initialize(Functions::FESTIVAL_STATUS);
 		$this->_viewModel->set('formData.factory', $factory);
 		$this->_viewModel->set('formData.exportAction', ''); #default
 		
-		$this->_viewModel->storeList = [];#$response->data;
+		$this->_viewModel->storeList = $response->data;
 		
-		/* if (! empty($response->data['dateQty']))
+		#不可直接判別 $response->data
+		if (! empty($response->data[0]))
 		{
-			$request->session()->put(FestivalService::CACHE_FESTIVAL_ESTIMATE, $response->data);
-			$routeUrl = route('festival.estimate.export', ['token' => bin2hex(FestivalService::CACHE_FESTIVAL_ESTIMATE)]);
+			$request->session()->put(FestivalService::CACHE_FESTIVAL_STATUS, $response->data);
+			$routeUrl = route('festival.order_status.export', ['token' => bin2hex(FestivalService::CACHE_FESTIVAL_STATUS), 'factory'=>$factory]);
 			$this->_viewModel->set('formData.exportAction', $routeUrl); #hex2bin
-		} */
+		}
 		
 		return view('festival.order_status')->with('viewModel', $this->_viewModel);
+	}
+	
+	/* 春節訂購狀態Export
+	 * @params: request
+	 * @return: view
+	 */
+	public function orderStatusExport(Request $request)
+	{
+		$factory	= $request->input('factory');
+		$token		= $request->input('token');
+		
+		$this->_viewModel->initialize(Functions::FESTIVAL_STATUS);
+		$this->_viewModel->set('formData.factory', $factory);
+		$this->_viewModel->set('formData.exportAction', ''); #default
+		
+		$sessionKey	= hex2bin($token);
+		$exportData = $request->session()->get($sessionKey, []);
+		$response 	= $this->_service->exportStatusData($factory, $exportData);
+		
+		if ($response->status === FALSE)
+		{
+			$this->_viewModel->fail($response->msg);
+			return view('festival.order_status')->with('viewModel', $this->_viewModel);
+		}
+		else
+		{
+			$fileName = $response->data; 
+			$filePath = Storage::disk('export')->path($fileName);
+			
+			if (file_exists($filePath)) {
+				return response()->download($filePath)->deleteFileAfterSend();
+			}
+		}
 	}
 }

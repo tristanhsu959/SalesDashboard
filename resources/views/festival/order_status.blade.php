@@ -11,7 +11,7 @@
 
 @section('content')
 
-<section x-data="statusForm(@js($viewModel->storeList), @js($viewModel->factories), @js($viewModel->formData))" class="estimate-list container">
+<section x-data="statusForm(@js($viewModel->storeList), @js($viewModel->factories), @js($viewModel->dateConfig), @js($viewModel->formData))" class="estimate-list container">
 	<form method="post" action="{{route('festival.order_status.query')}}" id="statusForm" enctype="multipart/form-data" novalidate @submit.prevent="validate()" x-ref="statusForm">
 		@csrf
 		<nav class="group">
@@ -32,7 +32,7 @@
 			<template x-if="formData.exportAction">
 				<a type="button" :href="`javascript:window.location.href='${formData.exportAction}'`" class="button red white-text large">
 					<i>download_2</i>
-					<span>匯出</span>
+					<span>匯出營業店家</span>
 				</a>
 			</template>
 		</nav>
@@ -40,35 +40,41 @@
 	
 	<div class="space"></div>
 
-	<!--div class="status-data">
+	<div class="store-list">
 		<section class="scrollbar" x-show="formData.exportAction">
 			<table class="stripes">
+				<caption x-text="`${factories[formData.factory]} ${Object.keys(storeList).length}家店`" class="align-left"></caption>
 				<thead>
 					<tr>
-						<th>產品代碼</th>
-						<th>產品名稱</th>
+						<th>門店代碼</th>
+						<th>門店名稱</th>
+						<th>原車次</th>
 						<template x-for="(desc, date) in dateConfig" :key="date">
-							<th x-text="date"></th>
+							<th x-text="`${date} ${desc['vacaDate']}`"></th>
 						</template>
-						<th>單位</th>
 					</tr>
 				</thead>
 				
 				<tbody>
-					<template x-for="(pItem, pKey) in estimates.productList" :key="pKey">
+					<template x-for="(sItem, sKey) in storeList" :key="sKey">
 						<tr>
-							<td x-text="pItem.productNo"></td>
-							<td x-text="pItem.productName"></td>
+							<td x-text="sItem.storeId"></td>
+							<td x-text="sItem.storeName"></td>
+							<td x-text="sItem.carNo"></td>
 							<template x-for="(desc, preDate) in dateConfig" :key="preDate">
-								<td x-html="estimates.dateQty?.[preDate]?.[pItem.productNo] ?? 0"></td>
+								<td>
+									<i x-show="sItem.dayStatus?.[preDate]?.['onBusiness'] ?? true" class="green-text fill">check_circle</i>
+									<i x-show="!sItem.dayStatus?.[preDate]?.['onBusiness'] ?? true" class="red-text fill">block</i>
+									<span x-html="sItem.dayStatus?.[preDate]?.['desc'] ?? ''"></span>
+									<i x-show="!sItem.dayStatus?.[preDate]?.['status'] ?? true" class="orange-text fill">warning</i>
+								</td>
 							</template>
-							<td x-text="pItem.unit"></td>
 						</tr>
-					</template>
+					</template-->
 				</tbody>
 			</table>
 		</section>
-	</div-->	
+	</div>	
 </section>
 		
 <!--  -->

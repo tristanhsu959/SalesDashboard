@@ -322,5 +322,32 @@ class FestivalRepository extends Repository
 					#->ddRawSQL();
 		return $result;
 	}
+
+	/* 訂購狀態
+	 * @params: array
+	 * @return: array
+	 */
+	public function getOrderStatus($factory, $queryDate)
+	{
+		$result = [];
+		
+		$db = $this->_getConnectionByFactory($factory);
+		
+		$subQuery = $db->table('PreOrder_Detail')
+					->selectRaw('COALESCE(SUM(Qty), 0)') 
+					->whereColumn('PreOrder_SN', 'om.SN');
 	
+		$result = $db->table('AccBase as ab')
+					->join('PreOrder_Master as om', 'om.Accno', '=', 'ab.AccNo')
+					->whereNull('ab.CloseDate')
+					->where('ab.area', '!=', '')
+					->where('ab.TtAccNo', '!=', '')
+					->select('ab.AccNo as storeId', 'ab.AccName as storeName', 'ab.CarNo as carNo')
+					->addSelect('om.OnBussiness as onBusiness', 'om.Pre_Date as preOrderDate')
+					->selectSub($subQuery, 'qty')
+					->get()
+					->toArray();
+		
+		return $result;
+	}
 }

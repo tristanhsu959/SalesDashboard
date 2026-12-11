@@ -108,10 +108,10 @@ enum Functions : string
 			#春節預購-舊系統
 			self::FESTIVAL_DATE_RANGE		=> '春節日期設定',
 			self::FESTIVAL_PRODUCT			=> '春節預購產品',
-			self::FESTIVAL_STATUS			=> '春節訂購狀態',
+			self::FESTIVAL_STATUS			=> '春節營業狀態',
 			self::FESTIVAL_CAR_BACKUP		=> '春節車次備份',
 			self::FESTIVAL_CARS				=> '春節車次設定',
-			self::FESTIVAL_ESTIMATE			=> '春節總量預估',
+			self::FESTIVAL_ESTIMATE			=> '春節訂貨統計',
         };
     }
 	
