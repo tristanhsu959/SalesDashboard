@@ -507,36 +507,26 @@ class FestivalService
 	 * @params: 
 	 * @return: array
 	 */
-	public function getEstimates($queryDate)
+	public function getEstimates($factory)
 	{
 		try
 		{
-			#單一工廠沒有重複Product,會取得的是四個工廠的合併數據(改取全部再濾日期)
-			$estimateData = $this->_repository->getEstimates($queryDate);
-			
 			$result = [];
+			$result['factory'] = $factory;
 			
-			#過濾日期
-			$estimateData = collect($estimateData)->filter(function($item, $key) use($queryDate){
-				if (empty($queryDate))
-					return $item;
-				
-				return ($item['preDate'] == $queryDate);
-			})->toArray();
+			$estimates	= $this->_repository->getEstimates($factory);
+			$products 	= $this->_repository->getEstimateProducts($factory);
 			
-			#Build product list
-			$result['productList'] = collect($estimateData)->unique('productNo')->mapWithKeys(function($item, $key){
-				#避免字串轉int
-				$temp['productNo']		= $item['productNo'];
-				$temp['productName'] 	= $item['productName'];
-				$temp['unit'] 			= $item['unit'];
+			$result['productList'] = collect($products)->mapWithKeys(function($item, $key){
+				$temp['no'] 	= $item['productNo'];
+				$temp['name'] 	= $item['productName'];
+				$temp['unit'] 	= $item['unit'];
 				
 				return ["_{$item['productNo']}" => $temp];
-			})->sortKeys()->all();
+			})->toArray();
 			
-			
-			#Build estimate qty, 要再計算一次sum
-			$result['dateQty'] = collect($estimateData)->groupBy('preDate')->map(function($items, $date){
+			#依日期,productNo
+			$result['dayEstimates'] = collect($estimates)->groupBy('preDate')->map(function($items, $date){
 				return collect($items)->groupBy('productNo')->map(function($items, $key){
 					return collect($items)->pluck('totalQty')->sum();
 				})->sortKeys()->toArray();
@@ -565,9 +555,11 @@ class FestivalService
 			
 			$result = $this->_buildEstimateExport($data);
 			
+			$factoryName = (Factory::tryFrom($data['factory']))->label();
+			
 			#Write export to file
 			$now = now()->format('Y-m-d');
-			$fileName = Str::replaceArray('?', [$now], '春節預購_?.xlsx');
+			$fileName = Str::replaceArray('?', [$factoryName, $now], '春節預購_總量_?_?.xlsx');
 			$filePath = Storage::disk('export')->path($fileName);
 			
 			$writer = new Writer();
@@ -576,7 +568,7 @@ class FestivalService
 			$centerStyle = (new Style())->setCellAlignment(CellAlignment::CENTER);
 			
 			$sheet = $writer->getCurrentSheet();
-			$sheet->setName('春節預購_預估');
+			$sheet->setName('春節預購');
 				
 			foreach($result as $data)
 			{
@@ -601,25 +593,26 @@ class FestivalService
 	private function _buildEstimateExport($data)
 	{
 		$productList	= $data['productList'];
-		$dateQty 		= $data['dateQty'];
-		$dateRange		= array_keys($dateQty);
+		$dayEstimates 	= $data['dayEstimates'];
+		$dateRange		= array_keys(config('web.purchase.festival.dateRange'));
 		
 		$header = collect(['產品代碼', '產品名稱'])->merge($dateRange)->merge(['單位'])->all();
 		
+		#已改為一次一個工廠
 		$sheet = [];
 		$sheet[] = $header;
 		
 		foreach($productList as $product)
 		{
-			$productNo = $product['productNo'];
+			$productNo = $product['no'];
 			
 			$row = [];
 			$row[] = $productNo;
-			$row[] = $product['productName'];
+			$row[] = $product['name'];
 			
 			foreach($dateRange as $date)
 			{
-				$qty = data_get($dateQty, "{$date}.{$productNo}", 0);
+				$qty = data_get($dayEstimates, "{$date}.{$productNo}", 0);
 				$row[] = intval($qty);
 			}
 			$row[] = $product['unit'];

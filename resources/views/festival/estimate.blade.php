@@ -11,15 +11,15 @@
 
 @section('content')
 
-<section x-data="estimateForm(@js($viewModel->estimates), @js($viewModel->dateConfig), @js($viewModel->formData))" class="estimate-list container">
+<section x-data="estimateForm(@js($viewModel->estimates), @js($viewModel->factories), @js($viewModel->dateConfig), @js($viewModel->formData))" class="estimate-list container">
 	<form method="post" action="{{route('festival.estimate.query')}}" id="estimateForm" enctype="multipart/form-data" novalidate @submit.prevent="validate()" x-ref="estimateForm">
 		@csrf
 		<nav class="group">
 			<div class="field suffix border fill">
-				<select name="queryDate" x-model="formData.date">
-					<option value="0">全部</option>
-					<template x-for="(config, date) in dateConfig">
-						<option x-text="`${date} (${config.vacaDate})`" :value="date" :selected="date == formData.date"></option>
+				<select name="factory" x-model="formData.factory">
+					<option value="">選擇工廠</option>
+					<template x-for="(name, code) in factories">
+						<option x-text="name" :value="code" :selected="code == formData.factory"></option>
 					</template>
 				</select>
 				<i>arrow_drop_down</i>
@@ -36,18 +36,24 @@
 				</a>
 			</template>
 		</nav>
+		<ul>
+			<li class="red-text medium-text">尚未轉成正式訂單前，可在此查詢</li>
+		</ul>
 	</form>
 	
 	<div class="space"></div>
 
 	<div class="estimate-data">
+		<section class="scrollbar" x-show="!formData.exportAction">
+			<blockquote class="red-text red-border blue-grey1">查無訂購資料</blockquote>
+		</section>
 		<section class="scrollbar" x-show="formData.exportAction">
 			<table class="stripes">
 				<thead>
 					<tr>
 						<th>產品代碼</th>
 						<th>產品名稱</th>
-						<template x-for="(desc, date) in dateConfig" :key="date">
+						<template x-for="(date, key) in dateList" :key="date">
 							<th x-text="date"></th>
 						</template>
 						<th>單位</th>
@@ -55,12 +61,12 @@
 				</thead>
 				
 				<tbody>
-					<template x-for="(pItem, pKey) in estimates.productList" :key="pKey">
+					<template x-for="(pItem, pKey) in productList" :key="pKey">
 						<tr>
-							<td x-text="pItem.productNo"></td>
-							<td x-text="pItem.productName"></td>
-							<template x-for="(desc, preDate) in dateConfig" :key="preDate">
-								<td x-html="estimates.dateQty?.[preDate]?.[pItem.productNo] ?? 0"></td>
+							<td x-text="pItem.no"></td>
+							<td x-text="pItem.name"></td>
+							<template x-for="(preDate, key) in dateList" :key="preDate">
+								<td x-html="dayEstimates[preDate]?.[pItem.no] ?? 0"></td>
 							</template>
 							<td x-text="pItem.unit"></td>
 						</tr>

@@ -337,14 +337,24 @@ document.addEventListener('alpine:init', () => {
     }))
 	
 	/*春節總量預估*/
-	Alpine.data('estimateForm', (estimates, dateConfig, formData) => ({
-		estimates: {...estimates},
+	Alpine.data('estimateForm', (estimates, factories, dateConfig, formData) => ({
+		productList: {...(estimates?.productList ?? {})},
+		dayEstimates: {...(estimates?.dayEstimates ?? {})},
+		factories: {...factories},
 		dateConfig: {...dateConfig},
+		currentDate: formData.date,
 		
 		formData: {...formData},
 		errors: new Set(),
 		
-		init() {console.log(estimates.dateQty);
+		init() {
+		},
+		
+		get dateList(){
+			/* if (this.currentDate)
+				return {0: this.currentDate};
+			else */
+				return Object.keys(this.dateConfig);
 		},
 		
 		validate(){

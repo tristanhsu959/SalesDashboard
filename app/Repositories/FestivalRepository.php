@@ -271,58 +271,52 @@ class FestivalRepository extends Repository
 	 * @params: array
 	 * @return: array
 	 */
-	public function getEstimates($queryDate)
+	public function getEstimates($factory)
 	{
-		$factories = array_keys(Factory::toArray());
-		
-		$result = [];
-		foreach($factories as $key => $factory)
-		{
-			$result[$factory] = $this->_getEstimateByDate($factory, $queryDate);
-		}
-		
-		#merge, 先拆開處理, 以免可能需要分工廠
-		$data = [];
-		
-		foreach($result as $factoryData)
-		{
-			$data = collect($data)->merge($factoryData);
-		}
-		
-		return $data->toArray();
-	}
-	
-	/* 預估量
-	 * @params: array
-	 * @return: array
-	 */
-	private function _getEstimateByDate($factory, $queryDate)
-	{
-		#查單日反而慢,可能無index, 先取全部
 		$result = [];
 		
 		$db = $this->_getConnectionByFactory($factory);
 		
-		#for testing
 		$result = $db->table('PreOrder_Master as m')
 					->join('PreOrder_Detail as d', 'd.PreOrder_SN', '=', 'm.SN')
-					->join('AccBase as a', 'a.AccNo', '=', 'm.Accno')
+					->join('AccBase as a', 'a.AccNo', '=', 'm.Accno') #有在StoreList的訂單
 					->where('d.Qty', '>', 0)
-					/* ->when($queryDate, function($query) use($queryDate){
-						$query->where('m.Pre_Date', '=', $queryDate);
-					}) */
-					->select('m.Pre_Date as preDate' , 'd.Sku_Code as productNo', 'd.Sku_Name as productName', 'd.Unit as unit')
+					->select('m.Pre_Date as preDate' , 'd.Sku_Code as productNo')
 					->addSelect(DB::Raw('SUM(QTY) as totalQty'))
 					->groupBy('m.Pre_Date')
 					->groupBy('d.Sku_Code')
-					->groupBy('d.Sku_Name')
-					->groupBy('d.Unit')
+					->orderBy('d.Sku_Code')
 					->get()
 					->toArray();
 					#->ddRawSQL();
+
 		return $result;
 	}
+	
+	/* 預估量Products
+	 * @params: array
+	 * @return: array
+	 */
+	public function getEstimateProducts($factory)
+	{
+		#取所有日期,不重複Product
+		$result = [];
+		
+		$db = $this->_getConnectionByFactory($factory);
+		
+		$result = $db->table('Vaca_menu as m')
+					->join('ProductBase as p', 'p.ProductNo', '=', 'm.Sku_Code')
+					->select('p.ProductNo as productNo', 'p.ProductName as productName', 'p.Unit as unit')
+					->groupBy('p.ProductNo')
+					->groupBy('p.ProductName')
+					->groupBy('p.Unit')
+					->get()
+					->toArray();
+					#->ddRawSQL();
 
+		return $result;
+	}
+	
 	/* 訂購狀態
 	 * @params: array
 	 * @return: array

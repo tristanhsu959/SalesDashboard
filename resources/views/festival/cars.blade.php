@@ -51,9 +51,8 @@
 			</nav>
 		</nav>
 		<ul>
-			<li class="red-text small-text">須先確認春節車次已備份，此功能才有資料可執行</li>
-			<li class="red-text small-text">先查詢確認，再執行設定新車次或還原，無設定的工廠不會顯示</li>
-			<li class="red-text small-text">實際車次等於新車次表示已設定，反之表示已還原</li>
+			<li class="red-text medium-text">請先查詢確認春節車次已備份，再執行設定新車次或還原</li>
+			<li class="red-text medium-text">無備份設定的工廠不會顯示</li>
 		</ul>	
 	</form>
 	
@@ -75,8 +74,8 @@
 								<th>門店代碼</th>
 								<th>門店名稱</th>
 								<th>實際車次</th>
-								<th>原車次</th>
-								<th>新車次</th>
+								<th>原車次(備份)</th>
+								<th>新車次(備份)</th>
 							</tr>
 						</thead>
 						
