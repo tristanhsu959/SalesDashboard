@@ -337,14 +337,24 @@ document.addEventListener('alpine:init', () => {
     }))
 	
 	/*春節總量預估*/
-	Alpine.data('estimateForm', (estimates, dateConfig, formData) => ({
-		estimates: {...estimates},
+	Alpine.data('estimateForm', (estimates, factories, dateConfig, formData) => ({
+		productList: {...(estimates?.productList ?? {})},
+		dayEstimates: {...(estimates?.dayEstimates ?? {})},
+		factories: {...factories},
 		dateConfig: {...dateConfig},
+		currentDate: formData.date,
 		
 		formData: {...formData},
 		errors: new Set(),
 		
-		init() {console.log(estimates.dateQty);
+		init() {
+		},
+		
+		get dateList(){
+			/* if (this.currentDate)
+				return {0: this.currentDate};
+			else */
+				return Object.keys(this.dateConfig);
 		},
 		
 		validate(){
@@ -359,7 +369,36 @@ document.addEventListener('alpine:init', () => {
 		},
     }))
 	
-	
+	/*春節訂購狀態*/
+	Alpine.data('statusForm', (storeList, factories, dateConfig, formData) => ({
+		factories: {...factories},
+		dateConfig: {...dateConfig},
+		storeList: {...storeList},
+		
+		formData: {...formData},
+		errors: new Set(),
+		
+		init() {
+		},
+		
+		validate(){
+			
+			this.errors.clear();
+			
+			if (this.formData.factory == '')
+			{
+				this.errors.add('factory');
+				Alpine.store('toast').notify('請勾選工廠');
+				return false;
+			}
+			
+			this.$store.app.isLoading = true;
+			setTimeout(() => {
+				ui('#statusForm');
+				this.$refs.statusForm.submit();
+			}, 50);
+		},
+    }))
 	
 	
 });

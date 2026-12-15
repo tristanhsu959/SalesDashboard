@@ -191,6 +191,12 @@ return [
 			'url' 		=> 'festival.product', 
 		],
 		[
+			'name' 		=> Functions::FESTIVAL_STATUS->label(), 
+			'code'		=> Functions::FESTIVAL_STATUS->value,
+			'style' 	=> ['icon' => 'list_alt_check', 'color' => 'yellow-text'],
+			'url' 		=> 'festival.order_status', 
+		],
+		[
 			'name' 		=> Functions::FESTIVAL_CAR_BACKUP->label(), 
 			'code'		=> Functions::FESTIVAL_CAR_BACKUP->value,
 			'style' 	=> ['icon' => 'save', 'color' => 'yellow-text'],

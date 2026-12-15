@@ -30,7 +30,8 @@ use OpenSpout\Common\Entity\Style\CellAlignment;
 #當主Service
 class FestivalService
 {
-	const CACHE_FESTIVAL_ESTIMATE = 'festival:estimate';
+	const CACHE_FESTIVAL_ESTIMATE 	= 'festival:estimate';
+	const CACHE_FESTIVAL_STATUS		= 'festival:status';
 	
 	public function __construct(protected FestivalRepository $_repository)
 	{
@@ -506,36 +507,26 @@ class FestivalService
 	 * @params: 
 	 * @return: array
 	 */
-	public function getEstimates($queryDate)
+	public function getEstimates($factory)
 	{
 		try
 		{
-			#單一工廠沒有重複Product,會取得的是四個工廠的合併數據(改取全部再濾日期)
-			$estimateData = $this->_repository->getEstimates($queryDate);
-			
 			$result = [];
+			$result['factory'] = $factory;
 			
-			#過濾日期
-			$estimateData = collect($estimateData)->filter(function($item, $key) use($queryDate){
-				if (empty($queryDate))
-					return $item;
-				
-				return ($item['preDate'] == $queryDate);
-			})->toArray();
+			$estimates	= $this->_repository->getEstimates($factory);
+			$products 	= $this->_repository->getEstimateProducts($factory);
 			
-			#Build product list
-			$result['productList'] = collect($estimateData)->unique('productNo')->mapWithKeys(function($item, $key){
-				#避免字串轉int
-				$temp['productNo']		= $item['productNo'];
-				$temp['productName'] 	= $item['productName'];
-				$temp['unit'] 			= $item['unit'];
+			$result['productList'] = collect($products)->mapWithKeys(function($item, $key){
+				$temp['no'] 	= $item['productNo'];
+				$temp['name'] 	= $item['productName'];
+				$temp['unit'] 	= $item['unit'];
 				
 				return ["_{$item['productNo']}" => $temp];
-			})->sortKeys()->all();
+			})->toArray();
 			
-			
-			#Build estimate qty, 要再計算一次sum
-			$result['dateQty'] = collect($estimateData)->groupBy('preDate')->map(function($items, $date){
+			#依日期,productNo
+			$result['dayEstimates'] = collect($estimates)->groupBy('preDate')->map(function($items, $date){
 				return collect($items)->groupBy('productNo')->map(function($items, $key){
 					return collect($items)->pluck('totalQty')->sum();
 				})->sortKeys()->toArray();
@@ -552,9 +543,7 @@ class FestivalService
 	}
 	
 	/* Export estimate data
-	 * @params: enum
-	 * @params: date
-	 * @params: date
+	 * @params: array
 	 * @return: array
 	 */
 	public function exportEstimatData($data)
@@ -566,9 +555,11 @@ class FestivalService
 			
 			$result = $this->_buildEstimateExport($data);
 			
+			$factoryName = (Factory::tryFrom($data['factory']))->label();
+			
 			#Write export to file
 			$now = now()->format('Y-m-d');
-			$fileName = Str::replaceArray('?', [$now], '春節預購_?.xlsx');
+			$fileName = Str::replaceArray('?', [$factoryName, $now], '春節預購_總量_?_?.xlsx');
 			$filePath = Storage::disk('export')->path($fileName);
 			
 			$writer = new Writer();
@@ -577,7 +568,7 @@ class FestivalService
 			$centerStyle = (new Style())->setCellAlignment(CellAlignment::CENTER);
 			
 			$sheet = $writer->getCurrentSheet();
-			$sheet->setName('春節預購_預估');
+			$sheet->setName('春節預購');
 				
 			foreach($result as $data)
 			{
@@ -602,25 +593,26 @@ class FestivalService
 	private function _buildEstimateExport($data)
 	{
 		$productList	= $data['productList'];
-		$dateQty 		= $data['dateQty'];
-		$dateRange		= array_keys($dateQty);
+		$dayEstimates 	= $data['dayEstimates'];
+		$dateRange		= array_keys(config('web.purchase.festival.dateRange'));
 		
 		$header = collect(['產品代碼', '產品名稱'])->merge($dateRange)->merge(['單位'])->all();
 		
+		#已改為一次一個工廠
 		$sheet = [];
 		$sheet[] = $header;
 		
 		foreach($productList as $product)
 		{
-			$productNo = $product['productNo'];
+			$productNo = $product['no'];
 			
 			$row = [];
 			$row[] = $productNo;
-			$row[] = $product['productName'];
+			$row[] = $product['name'];
 			
 			foreach($dateRange as $date)
 			{
-				$qty = data_get($dateQty, "{$date}.{$productNo}", 0);
+				$qty = data_get($dayEstimates, "{$date}.{$productNo}", 0);
 				$row[] = intval($qty);
 			}
 			$row[] = $product['unit'];
@@ -629,5 +621,155 @@ class FestivalService
 		}
 		
 		return $sheet;
+	}
+	
+	/* 訂貨狀態
+	 * @params: 
+	 * @return: array
+	 */
+	public function getOrderStatus($factory)
+	{
+		try
+		{
+			#取單一工廠全部天數
+			$dateRange = config('web.purchase.festival.dateRange');
+			$storeData = $this->_repository->getOrderStatus($factory, $dateRange);
+			
+			$storeList = [];
+			
+			$storeList = collect($storeData)->groupBy('storeId')->map(function($items, $key){
+				
+				$temp['storeId']	= $items->pluck('storeId')->first();
+				$temp['storeName'] 	= $items->pluck('storeName')->first();
+				$temp['carNo']		= $items->pluck('carNo')->first();
+				
+				$temp['dayStatus'] = collect($items)->mapWithKeys(function($item, $key){
+					$onBusiness = boolval($item['onBusiness']);
+					$qty		= intval($item['qty']);
+					
+					$data['onBusiness'] = $onBusiness;
+					
+					if ($onBusiness && $qty > 0)
+					{
+						$data['status'] = TRUE; #判別正常/異常
+						$data['desc']	= '營業';
+					}
+					else if ($onBusiness && $qty <= 0)
+					{
+						$data['status'] = FALSE;
+						$data['desc']	= '營業-未訂貨';
+					}
+					else if (! $onBusiness && $qty > 0)
+					{
+						$data['status'] = FALSE;
+						$data['desc']	= '店休-已訂貨';
+					}
+					else if (! $onBusiness && $qty <= 0)
+					{
+						$data['status'] = TRUE;
+						$data['desc']	= '店休';
+					}
+					
+					return [$item['preOrderDate'] => $data];
+				})->toArray();
+				
+				return $temp;
+			})->values()->toArray();
+			
+			return ResponseLib::initialize($storeList)->success();
+		}
+		catch(Exception $e)
+		{
+			Log::channel('appServiceLog')->error($e->getMessage(), [ __class__, __function__, __line__]);
+			return ResponseLib::initialize()->fail('讀取春節訂購狀態失敗');
+		}
+	}
+	
+	/* Export status data
+	 * @params: array
+	 * @return: array
+	 */
+	public function exportStatusData($factory, $data)
+	{
+		try
+		{
+			if (empty($data))
+				return ResponseLib::initialize()->fail('資料已過期，請重新查詢後下載');
+			
+			$factoryName = Factory::tryFrom($factory)->label();
+			
+			$result = $this->_buildStatusExport($data);
+			
+			#Write export to file
+			$now = now()->format('Y-m-d');
+			$fileName = Str::replaceArray('?', [$factoryName, $now], '春節營業狀態_?_?.xlsx');
+			$filePath = Storage::disk('export')->path($fileName);
+			
+			$writer = new Writer();
+			$writer->openToFile($filePath);
+			
+			$centerStyle = (new Style())->setCellAlignment(CellAlignment::CENTER);
+			
+			$index = 0;
+			foreach($result as $date => $sheetData)
+			{
+				$sheet = ($index == 0) ? $writer->getCurrentSheet() : $writer->addNewSheetAndMakeItCurrent();
+				$sheet->setName($date);
+				
+				foreach($sheetData as $sheetRow)
+				{
+					$row =  Row::fromValues($sheetRow, $centerStyle);
+					$writer->addRow($row);
+				}
+				
+				$index++;
+			}
+			
+			$writer->close();
+			return ResponseLib::initialize($fileName)->success();
+		}
+		catch(Exception $e)
+		{
+			Log::channel('appServiceLog')->error($e->getMessage(), [ __class__, __function__, __line__]);
+			return ResponseLib::initialize('檔案下載失敗，請重新查詢')->fail();
+		}
+	}
+	
+	/* Build data for export
+	 * @params: array
+	 * @return: array
+	 */
+	private function _buildStatusExport($data)
+	{
+		$dateRange	= array_keys(config('web.purchase.festival.dateRange'));
+		$header 	= ['門店代碼', '門店名稱', '原車次', '新車次'];
+		
+		$sheets = [];
+		foreach($dateRange as $date)
+		{
+			$sheetData = [];
+			$sheetData[] = $header;
+			
+			foreach($data as $store)
+			{
+				$onBusiness = $store['dayStatus'][$date]['onBusiness'];
+				
+				if ($onBusiness == FALSE)
+					continue;
+				
+				$row = [];
+			
+				$row[] = $store['storeId'];
+				$row[] = $store['storeName'];
+				$row[] = $store['carNo'];
+				$row[] = '';
+				
+				$sheetData[] = $row;
+			}
+			
+			$sheets[$date] = $sheetData; 
+		}
+
+		return $sheets;
 	}
 }

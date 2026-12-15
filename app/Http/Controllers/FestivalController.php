@@ -22,7 +22,7 @@ class FestivalController extends Controller
 	{
 	}
 	
-	#春節區間
+	################春節區間-Start
 	public function dateRange(Request $request)
 	{
 		$response = $this->_service->getDateRange();
@@ -55,8 +55,9 @@ class FestivalController extends Controller
 		
 		return view('festival.date_range')->with('viewModel', $this->_viewModel);
 	}
+	################春節區間-end
 	
-	#春節菜單產品
+	################春節菜單產品-Start
 	public function product(Request $request)
 	{
 		$response = $this->_service->getProducts();
@@ -106,7 +107,9 @@ class FestivalController extends Controller
 		
 		return view('festival.products')->with('viewModel', $this->_viewModel);
 	}
+	################春節菜單產品-end
 	
+	################春節車次Backup-Start
 	/* 春節車次Backup
 	 * @params: request
 	 * @return: view
@@ -163,8 +166,10 @@ class FestivalController extends Controller
 		
 		return view('festival.car_backup')->with('viewModel', $this->_viewModel);
 	}
+	################春節車次Backup-end
 	
 	
+	################春節車次變更-Start
 	/* 春節車次變更
 	 * @params: request
 	 * @return: view
@@ -263,7 +268,9 @@ class FestivalController extends Controller
 		
 		return view('festival.cars')->with('viewModel', $this->_viewModel);
 	}
+	################春節車次變更-end
 	
+	################春節總量預估-Start
 	/* 春節總量預估
 	 * @params: request
 	 * @return: view
@@ -284,10 +291,9 @@ class FestivalController extends Controller
 	 */
 	public function estimateQuery(Request $request)
 	{
-		$date = $request->input('queryDate');
-		$queryDate = boolval($date) ? $date : FALSE;
+		$factory = $request->input('factory');
 		
-		$response = $this->_service->getEstimates($queryDate);
+		$response = $this->_service->getEstimates($factory);
 		
 		if ($response->status === FALSE)
 			$this->_viewModel->fail($response->msg);
@@ -295,12 +301,12 @@ class FestivalController extends Controller
 			$this->_viewModel->success();
 		
 		$this->_viewModel->initialize(Functions::FESTIVAL_ESTIMATE);
-		$this->_viewModel->set('formData.date', $queryDate);
+		$this->_viewModel->set('formData.factory', $factory);
 		$this->_viewModel->set('formData.exportAction', ''); #default
 		
 		$this->_viewModel->estimates = $response->data;
 		
-		if (! empty($response->data['dateQty']))
+		if (! empty($response->data['dayEstimates']))
 		{
 			$request->session()->put(FestivalService::CACHE_FESTIVAL_ESTIMATE, $response->data);
 			$routeUrl = route('festival.estimate.export', ['token' => bin2hex(FestivalService::CACHE_FESTIVAL_ESTIMATE)]);
@@ -317,7 +323,7 @@ class FestivalController extends Controller
 	public function estimateExport(Request $request)
 	{
 		$this->_viewModel->initialize(Functions::FESTIVAL_ESTIMATE);
-		$this->_viewModel->set('formData.date', '0');
+		$this->_viewModel->set('formData.factory', '');
 		$this->_viewModel->set('formData.exportAction', ''); #default
 		
 		$sessionKey	= hex2bin($request->input('token'));
@@ -326,6 +332,7 @@ class FestivalController extends Controller
 		
 		if ($response->status === FALSE)
 		{
+			$this->_viewModel->set('formData.factory', $exportData['factory']);
 			$this->_viewModel->fail($response->msg);
 			return view('festival.estimate')->with('viewModel', $this->_viewModel);
 		}
@@ -339,4 +346,88 @@ class FestivalController extends Controller
 			}
 		}
 	}
+	################春節總量預估-End
+	
+	
+	################春節訂購狀態-Start
+	/* 春節訂購狀態
+	 * @params: request
+	 * @return: view
+	 */
+	public function orderStatus(Request $request)
+	{
+		$this->_viewModel->initialize(Functions::FESTIVAL_STATUS);
+		$this->_viewModel->brandFactory = $this->_service->getBrandFactory();
+		$this->_viewModel->set('formData.factory', '');
+		$this->_viewModel->set('formData.exportAction', '');
+		$this->_viewModel->storeList = [];
+		
+		return view('festival.order_status')->with('viewModel', $this->_viewModel);
+	}
+	
+	/* 春節訂購狀態-Query
+	 * @params: request
+	 * @return: view
+	 */
+	public function orderStatusQuery(Request $request)
+	{
+		$factory = $request->input('factory');
+		
+		$response = $this->_service->getOrderStatus($factory);
+		
+		if ($response->status === FALSE)
+			$this->_viewModel->fail($response->msg);
+		else
+			$this->_viewModel->success();
+		
+		$this->_viewModel->initialize(Functions::FESTIVAL_STATUS);
+		$this->_viewModel->set('formData.factory', $factory);
+		$this->_viewModel->set('formData.exportAction', ''); #default
+		
+		$this->_viewModel->storeList = $response->data;
+		
+		#不可直接判別 $response->data
+		if (! empty($response->data[0]))
+		{
+			$request->session()->put(FestivalService::CACHE_FESTIVAL_STATUS, $response->data);
+			$routeUrl = route('festival.order_status.export', ['token' => bin2hex(FestivalService::CACHE_FESTIVAL_STATUS), 'factory'=>$factory]);
+			$this->_viewModel->set('formData.exportAction', $routeUrl); #hex2bin
+		}
+		
+		return view('festival.order_status')->with('viewModel', $this->_viewModel);
+	}
+	
+	/* 春節訂購狀態Export
+	 * @params: request
+	 * @return: view
+	 */
+	public function orderStatusExport(Request $request)
+	{
+		$factory	= $request->input('factory');
+		$token		= $request->input('token');
+		
+		$this->_viewModel->initialize(Functions::FESTIVAL_STATUS);
+		$this->_viewModel->set('formData.factory', $factory);
+		$this->_viewModel->set('formData.exportAction', ''); #default
+		
+		$sessionKey	= hex2bin($token);
+		$exportData = $request->session()->get($sessionKey, []);
+		$response 	= $this->_service->exportStatusData($factory, $exportData);
+		
+		if ($response->status === FALSE)
+		{
+			$this->_viewModel->fail($response->msg);
+			return view('festival.order_status')->with('viewModel', $this->_viewModel);
+		}
+		else
+		{
+			$fileName = $response->data; 
+			$filePath = Storage::disk('export')->path($fileName);
+			
+			if (file_exists($filePath)) {
+				return response()->download($filePath)->deleteFileAfterSend();
+			}
+		}
+	}
+	################春節訂購狀態-End
 }

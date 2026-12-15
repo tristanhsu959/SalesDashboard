@@ -32,7 +32,6 @@
 						<span x-text="name"></span>
 					</label>
 				</template>
-				<label class="red-text">會套用所有勾選的工廠</label>
 			</nav>
 		</div>
 		
@@ -43,9 +42,9 @@
 			<label>上傳車次Excel</label>
 		</div>
 		<ul>
-			<li class="red-text small-text">依Excel內容全覆蓋，每個Sheet須以日期命名，如：2027-02-04</li>
-			<li class="red-text small-text">Excel格式(列)：第一列：標題(不讀取)，第二列開始為資料</li>
-			<li class="red-text small-text">Excel格式(欄)：第一欄：門店代號，第二欄：門店名稱，第三欄：原車次，第四欄：新車次</li>
+			<li class="red-text medium-text">依Excel內容全覆蓋，每個Sheet須以日期命名，如：2027-02-04</li>
+			<li class="red-text medium-text">Excel格式(列)：第一列：標題(不讀取)，第二列開始為資料</li>
+			<li class="red-text medium-text">Excel格式(欄)：第一欄：門店代號，第二欄：門店名稱，第三欄：原車次，第四欄：新車次</li>
 		</ul>
 		
 		<nav class="group split">
@@ -68,7 +67,7 @@
 		</button>
 		<nav class="group split">
 			<button type="button" class="left-round light-blue large" disabled>
-				<span>查看設定</span>
+				<span>查看備份日期車次</span>
 			</button>
 			<div class="field suffix border fill">
 				<select x-model="activeDate">
@@ -82,9 +81,9 @@
 		</nav>
 	</nav>
 	<ul>
-		<li class="red-text small-text">列表的實際車次為系統資料庫設定值，原車次及新車次是Excel匯入的數據</li>
-		<li class="red-text small-text">列表的實際車次若不等於原車次，表示備份的車次與目前系統設定值不同，須確認後重新匯入</li>
-		<li class="red-text small-text"><b class="purple-text">春節車次設定</b>會依據此備份資料執行車次變更及還原</li>
+		<li class="red-text medium-text">實際車次為當前系統資料庫設定值，原車次及新車次是由春節車次備份匯入的數據</li>
+		<li class="red-text medium-text">若實際車次若不等於原車次，表示備份的車次與目前系統設定值不同，請確認後決定是否重新匯入</li>
+		<li class="red-text medium-text"><b class="purple-text">春節車次設定</b>會依據此備份資料執行車次變更及還原</li>
 	</ul>
 	
 	<div class="space"></div>
@@ -105,8 +104,8 @@
 								<th>門店代碼</th>
 								<th>門店名稱</th>
 								<th>實際車次</th>
-								<th>原車次</th>
-								<th>新車次</th>
+								<th>原車次(備份)</th>
+								<th>新車次(備份)</th>
 							</tr>
 						</thead>
 						
