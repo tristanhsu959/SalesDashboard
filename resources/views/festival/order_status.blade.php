@@ -63,8 +63,10 @@
 							<td x-text="sItem.carNo"></td>
 							<template x-for="(desc, preDate) in dateConfig" :key="preDate">
 								<td>
-									<i x-show="sItem.dayStatus?.[preDate]?.['onBusiness'] ?? true" class="green-text fill">check_circle</i>
-									<i x-show="!sItem.dayStatus?.[preDate]?.['onBusiness'] ?? true" class="red-text fill">block</i>
+									<!--i x-show="sItem.dayStatus?.[preDate]?.['onBusiness'] ?? true" class="green-text fill">check_circle</i>
+									<i x-show="!sItem.dayStatus?.[preDate]?.['onBusiness'] ?? true" class="red-text fill">block</i-->
+									<i x-show="sItem.dayStatus?.[preDate]?.['onBusiness'] ?? true" class="green-text fa-solid fa-shop "></i>
+									<i x-show="!sItem.dayStatus?.[preDate]?.['onBusiness'] ?? true" class="red-text fa-solid fa-shop-slash"></i>
 									<span x-html="sItem.dayStatus?.[preDate]?.['desc'] ?? ''"></span>
 									<i x-show="!sItem.dayStatus?.[preDate]?.['status'] ?? true" class="orange-text fill">warning</i>
 								</td>
