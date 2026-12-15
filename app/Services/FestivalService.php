@@ -632,12 +632,15 @@ class FestivalService
 		try
 		{
 			#取單一工廠全部天數
-			$dateRange = config('web.purchase.festival.dateRange');
-			$storeData = $this->_repository->getOrderStatus($factory, $dateRange);
+			$dateRange 	= config('web.purchase.festival.dateRange');
+			$excepts	= config('web.purchase.festival.storeExcepts');
+			$storeData 	= $this->_repository->getOrderStatus($factory, $dateRange);
 			
 			$storeList = [];
 			
-			$storeList = collect($storeData)->groupBy('storeId')->map(function($items, $key){
+			$storeList = collect($storeData)->filter(function($item, $key) use($excepts){
+				return ! in_array($item['storeId'], $excepts);
+			})->groupBy('storeId')->map(function($items, $key){
 				
 				$temp['storeId']	= $items->pluck('storeId')->first();
 				$temp['storeName'] 	= $items->pluck('storeName')->first();
