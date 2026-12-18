@@ -271,7 +271,7 @@ class FestivalRepository extends Repository
 	 * @params: array
 	 * @return: array
 	 */
-	public function getEstimates($factory)
+	public function getEstimates($factory, $excepts)
 	{
 		$result = [];
 		
@@ -281,6 +281,7 @@ class FestivalRepository extends Repository
 					->join('PreOrder_Detail as d', 'd.PreOrder_SN', '=', 'm.SN')
 					->join('AccBase as a', 'a.AccNo', '=', 'm.Accno') #有在StoreList的訂單
 					->where('d.Qty', '>', 0)
+					->whereNotIn('a.AccNo', $excepts)
 					->select('m.Pre_Date as preDate' , 'd.Sku_Code as productNo')
 					->addSelect(DB::Raw('SUM(QTY) as totalQty'))
 					->groupBy('m.Pre_Date')

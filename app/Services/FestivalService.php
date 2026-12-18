@@ -511,10 +511,12 @@ class FestivalService
 	{
 		try
 		{
+			$excepts	= config('web.purchase.festival.storeExcepts');
+			
 			$result = [];
 			$result['factory'] = $factory;
 			
-			$estimates	= $this->_repository->getEstimates($factory);
+			$estimates	= $this->_repository->getEstimates($factory, $excepts);
 			$products 	= $this->_repository->getEstimateProducts($factory);
 			
 			$result['productList'] = collect($products)->mapWithKeys(function($item, $key){
