@@ -56,6 +56,7 @@ enum Functions : string
 	case FESTIVAL_CAR_BACKUP		= 'festival:car_backup';
 	case FESTIVAL_CARS				= 'festival:cars';
 	case FESTIVAL_ESTIMATE			= 'festival:estimate';
+	case FESTIVAL_PASSWORD			= 'festival:password';
 	
 	public function label() : string
     {
@@ -112,6 +113,7 @@ enum Functions : string
 			self::FESTIVAL_CAR_BACKUP		=> '春節車次備份',
 			self::FESTIVAL_CARS				=> '春節車次設定',
 			self::FESTIVAL_ESTIMATE			=> '春節總量統計',
+			self::FESTIVAL_PASSWORD			=> '門店帳密設定',
         };
     }
 	

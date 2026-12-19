@@ -400,6 +400,40 @@ document.addEventListener('alpine:init', () => {
 		},
     }))
 	
-	
+	/*門店帳密*/
+	Alpine.data('passwordForm', (storeList, factories, formAction, formData) => ({
+		factories: {...factories},
+		storeList: {...storeList},
+		formAction: {...formAction},
+		formData: {...formData},
+		errors: new Set(),
+		
+		init() {
+		},
+		
+		validate(action){
+			
+			this.errors.clear();
+			
+			if (this.formData.factory == '')
+			{
+				this.errors.add('factory');
+				Alpine.store('toast').notify('請勾選工廠');
+				return false;
+			}
+			
+			if (action == 'query')
+				this.$refs.passwordForm.action = this.formAction.query;
+			else if (action == 'setDefault')
+				this.$refs.passwordForm.action = this.formAction.default;
+			
+			this.$store.app.isLoading = true;
+			
+			setTimeout(() => {
+				ui('#passwordForm');
+				this.$refs.passwordForm.submit();
+			}, 50);
+		},
+    }))
 });
 

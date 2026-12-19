@@ -166,6 +166,13 @@ Route::middleware([AuthMiddleware::class])->group(function(){
 		Route::post('festival/estimate/query', [FestivalController::class, 'estimateQuery'])->name('festival.estimate.query');
 		Route::get('festival/estimate/export', [FestivalController::class, 'estimateExport'])->name('festival.estimate.export');
 	});
+	
+	Route::middleware([AccessPermissionMiddleware::class . Str::start(Functions::FESTIVAL_PASSWORD->value, ':')])->group(function(){
+		Route::get('festival/password', [FestivalController::class, 'passwordSet'])->name('festival.password');
+		Route::post('festival/password/query', [FestivalController::class, 'passwordQuery'])->name('festival.password.query');
+		Route::post('festival/password/default', [FestivalController::class, 'passwordDefault'])->name('festival.password.default');
+		Route::get('festival/password/export', [FestivalController::class, 'passwordExport'])->name('festival.password.export');
+	});
 });
 
 

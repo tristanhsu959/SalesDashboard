@@ -214,6 +214,12 @@ return [
 			'style' 	=> ['icon' => 'calculate', 'color' => 'yellow-text'],
 			'url' 		=> 'festival.estimate', 
 		],
+		[
+			'name' 		=> Functions::FESTIVAL_PASSWORD->label(), 
+			'code'		=> Functions::FESTIVAL_PASSWORD->value,
+			'style' 	=> ['icon' => 'password', 'color' => 'yellow-text'],
+			'url' 		=> 'festival.password', 
+		],
 	],
 	
 	MenuGroup::PRODUCT->value => [

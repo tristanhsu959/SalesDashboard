@@ -32,6 +32,7 @@ class FestivalService
 {
 	const CACHE_FESTIVAL_ESTIMATE 	= 'festival:estimate';
 	const CACHE_FESTIVAL_STATUS		= 'festival:status';
+	const CACHE_FESTIVAL_PASSWORD	= 'festival:password';
 	
 	public function __construct(protected FestivalRepository $_repository)
 	{
@@ -776,5 +777,130 @@ class FestivalService
 		}
 
 		return $sheets;
+	}
+	
+	
+	/* 門店帳密
+	 * @params: 
+	 * @return: array
+	 */
+	public function getAllStorePassword($factory)
+	{
+		try
+		{
+			$excepts	= config('web.purchase.festival.storeExcepts');
+			
+			$storeList = $this->_repository->getAllStorePassword($factory, $excepts);
+			
+			return ResponseLib::initialize($storeList)->success();
+		}
+		catch(Exception $e)
+		{
+			Log::channel('appServiceLog')->error($e->getMessage(), [ __class__, __function__, __line__]);
+			return ResponseLib::initialize()->fail('讀取門店設定失敗');
+		}
+	}
+	
+	/* 門店帳密
+	 * @params: 
+	 * @return: array
+	 */
+	public function setStorePassword($factory)
+	{
+		try
+		{
+			$excepts = config('web.purchase.festival.storeExcepts');
+			$storeList = $this->_repository->getAllStorePassword($factory, $excepts);
+			
+			#過濾去尚未設定的, 尾碼不是4個a
+			$data = collect($storeList)->filter(function($item, $key){
+				return ! empty($item['storePhone']);
+			})->filter(function($item, $key){
+				if (! Str::endsWith($item['pwd'], 'aaaa'))
+					return TRUE;
+				
+				if (strlen($item['pwd']) > 8)
+					return TRUE;
+				
+				$phone4Char = Str::of($item['storePhone'])->replace('-', '')->substr(-4)->toString();
+				
+				if ($item['pwd'] != "{$phone4Char}aaaa")
+					return TRUE;
+				
+			})->map(function($item, $key){
+				$temp['AccNo'] 		= $item['storeId'];
+				$temp['AccName']	= $item['storeName'];
+				
+				$phone4Char = Str::of($item['storePhone'])->replace('-', '')->substr(-4)->toString();
+				$temp['Password'] 	= "{$phone4Char}aaaa";
+				
+				return $temp;
+			})->toArray();
+			
+			$result = $this->_repository->setStorePassword($factory, $data);
+			
+			return ResponseLib::initialize()->success();
+		}
+		catch(Exception $e)
+		{
+			Log::channel('appServiceLog')->error($e->getMessage(), [ __class__, __function__, __line__]);
+			return ResponseLib::initialize()->fail('設定門店密碼失敗');
+		}
+	}
+	
+	/* Export status data
+	 * @params: array
+	 * @return: array
+	 */
+	public function exportPasswordData($factory, $data)
+	{
+		try
+		{
+			if (empty($data))
+				return ResponseLib::initialize()->fail('資料已過期，請重新查詢後下載');
+			
+			$factoryName = Factory::tryFrom($factory)->label();
+			
+			$sheetData = [];
+			$sheetData[] = ['門店代碼', '門店名稱', '密碼'];
+			
+			foreach($data as $store)
+			{
+				$row = [];
+			
+				$row[] = $store['storeId'];
+				$row[] = $store['storeName'];
+				$row[] = $store['pwd'];
+				
+				$sheetData[] = $row;
+			}
+				
+			#Write export to file
+			$now = now()->format('Y-m-d');
+			$fileName = Str::replaceArray('?', [$now], '門店春節預購帳號_?.xlsx');
+			$filePath = Storage::disk('export')->path($fileName);
+			
+			$writer = new Writer();
+			$writer->openToFile($filePath);
+			
+			$centerStyle = (new Style())->setCellAlignment(CellAlignment::CENTER);
+			
+			$sheet = $writer->getCurrentSheet();
+			$sheet->setName($factoryName);
+			
+			foreach($sheetData as $sheetRow)
+			{
+				$row =  Row::fromValues($sheetRow, $centerStyle);
+				$writer->addRow($row);
+			}
+				
+			$writer->close();
+			return ResponseLib::initialize($fileName)->success();
+		}
+		catch(Exception $e)
+		{
+			Log::channel('appServiceLog')->error($e->getMessage(), [ __class__, __function__, __line__]);
+			return ResponseLib::initialize('檔案下載失敗，請重新查詢')->fail();
+		}
 	}
 }
