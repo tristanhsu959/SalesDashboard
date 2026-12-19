@@ -51,4 +51,11 @@ class FestivalViewModel extends Fluent
 		$this->set('formAction.setting', route('festival.car.setting'));
 		$this->set('formAction.restore', route('festival.car.restore'));
 	}
+	
+	public function initPasswordFormAction()
+	{
+		#僅車次設定用
+		$this->set('formAction.query', route('festival.password.query'));
+		$this->set('formAction.default', route('festival.password.default'));
+	}
 }

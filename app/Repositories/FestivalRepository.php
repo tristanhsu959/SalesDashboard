@@ -345,4 +345,48 @@ class FestivalRepository extends Repository
 		
 		return $result;
 	}
+	
+	/* 門店帳密
+	 * @params: array
+	 * @return: array
+	 */
+	public function getAllStorePassword($factory, $excepts)
+	{
+		$result = [];
+		
+		$db = $this->_getConnectionByFactory($factory);
+		
+		$result = $db->table('AccBase as ab')
+					->whereNull('ab.CloseDate')
+					->where('ab.area', '!=', '')
+					->where('ab.TtAccNo', '!=', '')
+					->whereNotIn('ab.AccNo', $excepts)
+					->select('ab.AccNo as storeId', 'ab.AccName as storeName', 'ab.StorePhone as storePhone', 'ab.Password as pwd')
+					->get()
+					->toArray();
+		
+		return $result;
+	}
+	
+	/* 門店帳密
+	 * @params: array
+	 * @return: array
+	 */
+	public function setStorePassword($factory, $data)
+	{
+		if (empty($data))
+			return TRUE;
+		
+		$result = [];
+		
+		$db = $this->_getConnectionByFactory($factory);
+		
+		$result = $db->table('AccBase')->upsert(
+			$data,
+			['AccNo'],
+			['Password']
+		);
+		
+		return $result;
+	}
 }
