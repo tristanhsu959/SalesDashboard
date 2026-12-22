@@ -361,7 +361,7 @@ class FestivalRepository extends Repository
 					->where('ab.area', '!=', '')
 					->where('ab.TtAccNo', '!=', '')
 					->whereNotIn('ab.AccNo', $excepts)
-					->select('ab.AccNo as storeId', 'ab.AccName as storeName', 'ab.StorePhone as storePhone', 'ab.Password as pwd')
+					->select('ab.AccNo as storeId', 'ab.AccName as storeName', 'ab.Area as storeArea', 'ab.StorePhone as storePhone', 'ab.Inspector as storeSupervisor', 'ab.Password as storePassword')
 					->get()
 					->toArray();
 		

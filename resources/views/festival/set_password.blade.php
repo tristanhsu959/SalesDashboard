@@ -56,9 +56,11 @@
 				<caption x-text="`${factories[formData.factory]} ${Object.keys(storeList).length}家店`" class="align-left"></caption>
 				<thead>
 					<tr>
+						<th>地區</th>
 						<th>門店代碼</th>
 						<th>門店名稱</th>
-						<th>電話</th>
+						<th>門店電話</th>
+						<th>督導</th>
 						<th>密碼</th>
 					</tr>
 				</thead>
@@ -66,10 +68,12 @@
 				<tbody>
 					<template x-for="(item, idx) in storeList" :key="idx">
 						<tr>
+							<td x-text="item.storeArea"></td>
 							<td x-text="item.storeId"></td>
 							<td x-text="item.storeName"></td>
 							<td x-text="item.storePhone"></td>
-							<td x-text="item.pwd"></td>
+							<td x-text="item.storeSupervisor"></td>
+							<td x-text="item.storePassword"></td>
 						</tr>
 					</template>
 				</tbody>

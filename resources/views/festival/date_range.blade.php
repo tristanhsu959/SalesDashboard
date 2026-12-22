@@ -15,7 +15,7 @@
 	@csrf
 	
 	<section class="date-range-data container">
-		<p class="red-border red-text"><i>udon</i> 有打勾表示資料庫已有設定</p>
+		<p class="red-border red-text"><i>udon</i> 有打勾表示資料庫已有設定(Table:BusinessDate)</p>
 		<ul class="list border">
 			<template x-for="(dateRange, businessDate) in list" :key="businessDate">
 			<li>
