@@ -66,7 +66,7 @@
 			<span>備份車次</span>
 		</button>
 		<nav class="group split">
-			<button type="button" class="left-round light-blue large" disabled>
+			<button type="button" class="left-round grey9 large" disabled>
 				<span>查看備份日期車次</span>
 			</button>
 			<div class="field suffix border fill">

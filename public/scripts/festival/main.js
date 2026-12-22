@@ -361,6 +361,13 @@ document.addEventListener('alpine:init', () => {
 			
 			this.errors.clear();
 			
+			if (this.formData.factory == '')
+			{
+				this.errors.add('factory');
+				Alpine.store('toast').notify('請勾選工廠');
+				return false;
+			}
+			
 			this.$store.app.isLoading = true;
 			setTimeout(() => {
 				ui('#estimateForm');

@@ -816,15 +816,15 @@ class FestivalService
 			$data = collect($storeList)->filter(function($item, $key){
 				return ! empty($item['storePhone']);
 			})->filter(function($item, $key){
-				if (! Str::endsWith($item['pwd'], 'aaaa'))
+				if (! Str::endsWith($item['storePassword'], 'aaaaa'))
 					return TRUE;
 				
-				if (strlen($item['pwd']) > 8)
+				if (strlen($item['storePassword']) > 8)
 					return TRUE;
 				
 				$phone4Char = Str::of($item['storePhone'])->replace('-', '')->substr(-4)->toString();
 				
-				if ($item['pwd'] != "{$phone4Char}aaaa")
+				if ($item['storePassword'] != "{$phone4Char}aaaa")
 					return TRUE;
 				
 			})->map(function($item, $key){
@@ -862,15 +862,18 @@ class FestivalService
 			$factoryName = Factory::tryFrom($factory)->label();
 			
 			$sheetData = [];
-			$sheetData[] = ['門店代碼', '門店名稱', '密碼'];
+			$sheetData[] = ['地區', '門店代碼', '門店名稱', '門店電話', '督導', '密碼'];
 			
 			foreach($data as $store)
 			{
 				$row = [];
 			
+				$row[] = $store['storeArea'];
 				$row[] = $store['storeId'];
 				$row[] = $store['storeName'];
-				$row[] = $store['pwd'];
+				$row[] = $store['storePhone'];
+				$row[] = $store['storeSupervisor'];
+				$row[] = $store['storePassword'];
 				
 				$sheetData[] = $row;
 			}
