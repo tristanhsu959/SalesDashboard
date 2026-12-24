@@ -330,15 +330,15 @@ class FestivalRepository extends Repository
 		
 		$subQuery = $db->table('PreOrder_Detail')
 					->selectRaw('COALESCE(SUM(Qty), 0)') 
-					->whereColumn('PreOrder_SN', 'om.SN');
+					->whereColumn('PreOrder_SN', 'pm.SN');
 	
 		$result = $db->table('AccBase as ab')
-					->join('PreOrder_Master as om', 'om.Accno', '=', 'ab.AccNo')
+					->join('PreOrder_Master as pm', 'pm.Accno', '=', 'ab.AccNo')
 					->whereNull('ab.CloseDate')
 					->where('ab.area', '!=', '')
 					->where('ab.TtAccNo', '!=', '')
 					->select('ab.AccNo as storeId', 'ab.AccName as storeName', 'ab.CarNo as carNo')
-					->addSelect('om.OnBussiness as onBusiness', 'om.Pre_Date as preOrderDate')
+					->addSelect('pm.OnBussiness as onBusiness', 'pm.Pre_Date as preOrderDate')
 					->selectSub($subQuery, 'qty')
 					->get()
 					->toArray();

@@ -35,7 +35,17 @@
 					<span>匯出營業店家</span>
 				</a>
 			</template>
+			<template x-if="formData.exportAction">
+				<a type="button" :href="`javascript:window.location.href='${formData.exportActionAll}'`" class="button purple white-text large">
+					<i>download_2</i>
+					<span>匯出所有店家營業狀態</span>
+				</a>
+			</template>
 		</nav>
+		<ul>
+			<li class="red-text medium-text">匯出營業店家：只有設為營業且有訂貨量才會匯出(訂單組用)</li>
+			<li class="red-text medium-text">匯出所有店家營業狀態：匯出所有店家及營業狀態(業務用)</li>
+		</ul>
 	</form>
 	
 	<div class="space"></div>
