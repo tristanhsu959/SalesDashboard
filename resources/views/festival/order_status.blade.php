@@ -32,7 +32,7 @@
 			<template x-if="formData.exportAction">
 				<a type="button" :href="`javascript:window.location.href='${formData.exportAction}'`" class="button red white-text large">
 					<i>download_2</i>
-					<span>匯出營業店家</span>
+					<span>匯出營業店家及車次</span>
 				</a>
 			</template>
 			<template x-if="formData.exportAction">
@@ -43,8 +43,8 @@
 			</template>
 		</nav>
 		<ul>
-			<li class="red-text medium-text">匯出營業店家：只有設為營業且有訂貨量才會匯出(訂單組用)</li>
-			<li class="red-text medium-text">匯出所有店家營業狀態：匯出所有店家及營業狀態(業務用)</li>
+			<li class="red-text medium-text">匯出營業店家及車次：只有設為營業且有訂貨量才會匯出(訂單組用)</li>
+			<li class="red-text medium-text">匯出所有店家營業狀態：匯出所有店家營業狀態及相關資訊(業務用)</li>
 		</ul>
 	</form>
 	
@@ -56,11 +56,13 @@
 				<caption x-text="`${factories[formData.factory]} ${Object.keys(storeList).length}家店`" class="align-left"></caption>
 				<thead>
 					<tr>
+						<th>區域</th>
 						<th>門店代碼</th>
 						<th>門店名稱</th>
-						<th>原車次</th>
+						<th>督導</th>
+						<!--th>原車次</th-->
 						<template x-for="(desc, date) in dateConfig" :key="date">
-							<th x-text="`${date} ${desc['vacaDate']}`"></th>
+							<th x-html="`${date}<br>${desc['vacaDate']}`"></th>
 						</template>
 					</tr>
 				</thead>
@@ -68,9 +70,11 @@
 				<tbody>
 					<template x-for="(sItem, sKey) in storeList" :key="sKey">
 						<tr>
+							<td x-text="sItem.area"></td>
 							<td x-text="sItem.storeId"></td>
 							<td x-text="sItem.storeName"></td>
-							<td x-text="sItem.carNo"></td>
+							<td x-text="sItem.supervisor"></td>
+							<!--td x-text="sItem.carNo"></td-->
 							<template x-for="(desc, preDate) in dateConfig" :key="preDate">
 								<td>
 									<!--i x-show="sItem.dayStatus?.[preDate]?.['onBusiness'] ?? true" class="green-text fill">check_circle</i>
