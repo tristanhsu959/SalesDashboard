@@ -82,12 +82,11 @@
 								</td>
 							</template>
 						</tr>
-					</template-->
+					</template>
 				</tbody>
 			</table>
 		</section>
 	</div>	
 </section>
 		
-<!--  -->
 @endsection
