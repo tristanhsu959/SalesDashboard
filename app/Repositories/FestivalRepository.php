@@ -346,6 +346,27 @@ class FestivalRepository extends Repository
 		return $result;
 	}
 	
+	/* 訂購狀態-Info
+	 * @params: array
+	 * @return: array
+	 */
+	public function getOrderStatusInfo()
+	{
+		#Table:PreOrder status只有TP有
+		$factory = Factory::TP->value;
+		
+		$result = [];
+		$db = $this->_getConnectionByFactory($factory);
+		
+		$result = $db->table('Pre_Order_Status')
+					->select('ACCNO as storeId', 'district as area', 'Inspector as supervisor')
+					->groupBy('ACCNO', 'district', 'Inspector')
+					->get()
+					->toArray();
+		
+		return $result;
+	}
+	
 	/* 門店帳密
 	 * @params: array
 	 * @return: array

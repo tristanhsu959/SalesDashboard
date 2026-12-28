@@ -637,16 +637,26 @@ class FestivalService
 			#取單一工廠全部天數
 			$dateRange 	= config('web.purchase.festival.dateRange');
 			$excepts	= config('web.purchase.festival.storeExcepts');
-			$storeData 	= $this->_repository->getOrderStatus($factory, $dateRange);
+			$statusData = $this->_repository->getOrderStatus($factory, $dateRange);
+			$storeInfo	= $this->_repository->getOrderStatusInfo();
+			
+			$storeInfo = collect($storeInfo)->mapWithKeys(function($item, $key){
+				$temp['area'] 		= $item['area'];
+				$temp['supervisor'] = $item['supervisor'];
+				
+				return [$item['storeId'] => $temp];
+			})->toArray();
 			
 			$storeList = [];
 			
-			$storeList = collect($storeData)->filter(function($item, $key) use($excepts){
+			$storeList = collect($statusData)->filter(function($item, $key) use($excepts){
 				return ! in_array($item['storeId'], $excepts);
-			})->groupBy('storeId')->map(function($items, $key){
+			})->groupBy('storeId')->map(function($items, $key) use($storeInfo){
 				
 				$temp['storeId']	= $items->pluck('storeId')->first();
 				$temp['storeName'] 	= $items->pluck('storeName')->first();
+				$temp['area']		= data_get($storeInfo, "{$temp['storeId']}.area", '');
+				$temp['supervisor']	= data_get($storeInfo, "{$temp['storeId']}.supervisor", '');
 				$temp['carNo']		= $items->pluck('carNo')->first();
 				
 				$temp['dayStatus'] = collect($items)->mapWithKeys(function($item, $key){
@@ -793,7 +803,7 @@ class FestivalService
 	{
 		#業務用不用sheet
 		$dateRange	= array_keys(config('web.purchase.festival.dateRange'));
-		$header 	= array_merge(['門店代碼', '門店名稱'], $dateRange);
+		$header 	= array_merge(['區域', '門店代碼', '門店名稱', '督導'], $dateRange);
 		
 		$sheetData = [];
 		$sheetData[] = $header;
@@ -801,8 +811,10 @@ class FestivalService
 		foreach($data as $store)
 		{
 			$row = [];
+			$row[] = $store['area'];
 			$row[] = $store['storeId'];
 			$row[] = $store['storeName'];
+			$row[] = $store['supervisor'];
 			
 			foreach($dateRange as $date)
 			{
@@ -816,7 +828,7 @@ class FestivalService
 			
 		#Write export to file
 		$now = now()->format('Y-m-d');
-		$fileName = Str::replaceArray('?', [$factoryName, $now], '春節店家營業狀態_?_?.xlsx');
+		$fileName = Str::replaceArray('?', [$factoryName, $now], '春節所有店家營業狀態_?_?.xlsx');
 		$filePath = Storage::disk('export')->path($fileName);
 			
 		$writer = new Writer();
