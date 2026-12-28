@@ -637,16 +637,26 @@ class FestivalService
 			#取單一工廠全部天數
 			$dateRange 	= config('web.purchase.festival.dateRange');
 			$excepts	= config('web.purchase.festival.storeExcepts');
-			$storeData 	= $this->_repository->getOrderStatus($factory, $dateRange);
+			$statusData = $this->_repository->getOrderStatus($factory, $dateRange);
+			$storeInfo	= $this->_repository->getOrderStatusInfo();
+			
+			$storeInfo = collect($storeInfo)->mapWithKeys(function($item, $key){
+				$temp['area'] 		= $item['area'];
+				$temp['supervisor'] = $item['supervisor'];
+				
+				return [$item['storeId'] => $temp];
+			})->toArray();
 			
 			$storeList = [];
 			
-			$storeList = collect($storeData)->filter(function($item, $key) use($excepts){
+			$storeList = collect($statusData)->filter(function($item, $key) use($excepts){
 				return ! in_array($item['storeId'], $excepts);
-			})->groupBy('storeId')->map(function($items, $key){
+			})->groupBy('storeId')->map(function($items, $key) use($storeInfo){
 				
 				$temp['storeId']	= $items->pluck('storeId')->first();
 				$temp['storeName'] 	= $items->pluck('storeName')->first();
+				$temp['area']		= data_get($storeInfo, "{$temp['storeId']}.area", '');
+				$temp['supervisor']	= data_get($storeInfo, "{$temp['storeId']}.supervisor", '');
 				$temp['carNo']		= $items->pluck('carNo')->first();
 				
 				$temp['dayStatus'] = collect($items)->mapWithKeys(function($item, $key){
@@ -695,7 +705,7 @@ class FestivalService
 	 * @params: array
 	 * @return: array
 	 */
-	public function exportStatusData($factory, $data)
+	public function exportStatusData($factory, $data, $allStore = FALSE)
 	{
 		try
 		{
@@ -704,34 +714,11 @@ class FestivalService
 			
 			$factoryName = Factory::tryFrom($factory)->label();
 			
-			$result = $this->_buildStatusExport($data);
+			if ($allStore)
+				$fileName = $this->_buildAllStatusExport($factoryName, $data); #all shop
+			else
+				$fileName = $this->_buildOnBusinessStatusExport($factoryName, $data); #only on business	
 			
-			#Write export to file
-			$now = now()->format('Y-m-d');
-			$fileName = Str::replaceArray('?', [$factoryName, $now], '春節營業狀態_?_?.xlsx');
-			$filePath = Storage::disk('export')->path($fileName);
-			
-			$writer = new Writer();
-			$writer->openToFile($filePath);
-			
-			$centerStyle = (new Style())->setCellAlignment(CellAlignment::CENTER);
-			
-			$index = 0;
-			foreach($result as $date => $sheetData)
-			{
-				$sheet = ($index == 0) ? $writer->getCurrentSheet() : $writer->addNewSheetAndMakeItCurrent();
-				$sheet->setName($date);
-				
-				foreach($sheetData as $sheetRow)
-				{
-					$row =  Row::fromValues($sheetRow, $centerStyle);
-					$writer->addRow($row);
-				}
-				
-				$index++;
-			}
-			
-			$writer->close();
 			return ResponseLib::initialize($fileName)->success();
 		}
 		catch(Exception $e)
@@ -745,8 +732,9 @@ class FestivalService
 	 * @params: array
 	 * @return: array
 	 */
-	private function _buildStatusExport($data)
+	private function _buildOnBusinessStatusExport($factoryName, $data)
 	{
+		#依日期分sheet
 		$dateRange	= array_keys(config('web.purchase.festival.dateRange'));
 		$header 	= ['門店代碼', '門店名稱', '原車次', '新車次'];
 		
@@ -759,8 +747,9 @@ class FestivalService
 			foreach($data as $store)
 			{
 				$onBusiness = $store['dayStatus'][$date]['onBusiness'];
+				$status = $store['dayStatus'][$date]['status'];
 				
-				if ($onBusiness == FALSE)
+				if ($onBusiness == FALSE OR $status == FALSE)
 					continue;
 				
 				$row = [];
@@ -775,10 +764,91 @@ class FestivalService
 			
 			$sheets[$date] = $sheetData; 
 		}
-
-		return $sheets;
+		
+		#Write export to file
+		$now = now()->format('Y-m-d');
+		$fileName = Str::replaceArray('?', [$factoryName, $now], '春節營業店家_?_?.xlsx');
+		$filePath = Storage::disk('export')->path($fileName);
+			
+		$writer = new Writer();
+		$writer->openToFile($filePath);
+			
+		$centerStyle = (new Style())->setCellAlignment(CellAlignment::CENTER);
+			
+		$index = 0;
+		foreach($sheets as $date => $sheetData)
+		{
+			$sheet = ($index == 0) ? $writer->getCurrentSheet() : $writer->addNewSheetAndMakeItCurrent();
+			$sheet->setName($date);
+			
+			foreach($sheetData as $sheetRow)
+			{
+				$row =  Row::fromValues($sheetRow, $centerStyle);
+				$writer->addRow($row);
+			}
+			
+			$index++;
+		}
+		
+		$writer->close();
+		
+		return $fileName;
 	}
 	
+	/* Build data for export
+	 * @params: array
+	 * @return: array
+	 */
+	private function _buildAllStatusExport($factoryName, $data)
+	{
+		#業務用不用sheet
+		$dateRange	= array_keys(config('web.purchase.festival.dateRange'));
+		$header 	= array_merge(['區域', '門店代碼', '門店名稱', '督導'], $dateRange);
+		
+		$sheetData = [];
+		$sheetData[] = $header;
+		
+		foreach($data as $store)
+		{
+			$row = [];
+			$row[] = $store['area'];
+			$row[] = $store['storeId'];
+			$row[] = $store['storeName'];
+			$row[] = $store['supervisor'];
+			
+			foreach($dateRange as $date)
+			{
+				$onBusiness = $store['dayStatus'][$date]['onBusiness'];
+				$status = $store['dayStatus'][$date]['status'];
+				$row[] = data_get($store, "dayStatus.{$date}.desc", '');
+			}
+			
+			$sheetData[] = $row;
+		}
+			
+		#Write export to file
+		$now = now()->format('Y-m-d');
+		$fileName = Str::replaceArray('?', [$factoryName, $now], '春節所有店家營業狀態_?_?.xlsx');
+		$filePath = Storage::disk('export')->path($fileName);
+			
+		$writer = new Writer();
+		$writer->openToFile($filePath);
+			
+		$centerStyle = (new Style())->setCellAlignment(CellAlignment::CENTER);
+			
+		$sheet = $writer->getCurrentSheet();
+		$sheet->setName($factoryName);
+			
+		foreach($sheetData as $sheetRow)
+		{
+			$row =  Row::fromValues($sheetRow, $centerStyle);
+			$writer->addRow($row);
+		}
+		
+		$writer->close();
+		
+		return $fileName;
+	}
 	
 	/* 門店帳密
 	 * @params: 

@@ -390,8 +390,11 @@ class FestivalController extends Controller
 		if (! empty($response->data[0]))
 		{
 			$request->session()->put(FestivalService::CACHE_FESTIVAL_STATUS, $response->data);
-			$routeUrl = route('festival.order_status.export', ['token' => bin2hex(FestivalService::CACHE_FESTIVAL_STATUS), 'factory'=>$factory]);
+			$routeUrl = route('festival.order_status.export', ['token' => bin2hex(FestivalService::CACHE_FESTIVAL_STATUS), 'factory'=>$factory, 'allStore' => false]);
 			$this->_viewModel->set('formData.exportAction', $routeUrl); #hex2bin
+			
+			$routeUrlAll = route('festival.order_status.export', ['token' => bin2hex(FestivalService::CACHE_FESTIVAL_STATUS), 'factory'=>$factory, 'allStore' => true]);
+			$this->_viewModel->set('formData.exportActionAll', $routeUrlAll); #hex2bin
 		}
 		
 		return view('festival.order_status')->with('viewModel', $this->_viewModel);
@@ -403,8 +406,9 @@ class FestivalController extends Controller
 	 */
 	public function orderStatusExport(Request $request)
 	{
-		$factory	= $request->input('factory');
 		$token		= $request->input('token');
+		$factory	= $request->input('factory');
+		$allStore	= $request->boolean('allStore');
 		
 		$this->_viewModel->initialize(Functions::FESTIVAL_STATUS);
 		$this->_viewModel->set('formData.factory', $factory);
@@ -412,7 +416,7 @@ class FestivalController extends Controller
 		
 		$sessionKey	= hex2bin($token);
 		$exportData = $request->session()->get($sessionKey, []);
-		$response 	= $this->_service->exportStatusData($factory, $exportData);
+		$response 	= $this->_service->exportStatusData($factory, $exportData, $allStore);
 		
 		if ($response->status === FALSE)
 		{
