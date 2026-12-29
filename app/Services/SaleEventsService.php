@@ -6,6 +6,7 @@ use App\Facades\AppManager;
 use App\Facades\PosManager;
 use App\Repositories\SaleEventsRepository;
 use App\Services\SaleEvents\MoonFestivalService;
+use App\Services\SaleEvents\MonsterHunterService;
 use App\Libraries\ResponseLib;
 use App\Libraries\HelperLib;
 use App\Enums\Brand;
@@ -95,6 +96,8 @@ class SaleEventsService
 				
 				if ($params->type == 'moonFestival')
 					$service = app(MoonFestivalService::class);
+				else if ($params->type == 'monsterHunter')
+					$service = app(MonsterHunterService::class);
 				else
 					throw new Exception('無法識別查詢條件'); 
 				
@@ -155,8 +158,14 @@ class SaleEventsService
 		Log::channel('appServiceLog')->info(Str::replaceArray('?', [$currentUser->getAvailableName(), $cacheKey], '[?]Export moon festival data-?'));
 		
 		$sourceData = Cache::get($cacheKey);
-		
-		$service = app(MoonFestivalService::class);
+		$eventType = data_get($sourceData, 'eventType', NULL);
+
+		if($eventType == 'moonFestival')
+			$service = app(MoonFestivalService::class);
+		else if ($eventType == 'monsterHunter')
+			$service = app(MonsterHunterService::class);
+		else
+			return ResponseLib::initialize()->fail('資料錯誤，請重新查詢後下載');;
 		
 		return $service->export($sourceData);
 	}

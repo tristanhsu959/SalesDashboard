@@ -10,10 +10,23 @@ document.addEventListener('alpine:init', () => {
 	Alpine.data('searchEvents', (searchData) => ({
 		searchData: {...searchData.search},
 		options: {...searchData.options},
+		eventDate: {...searchData.eventDate},
 		errors: new Set(),
 		
 		init() {
 			Alpine.store('saleEvents').showFilter = false;
+		},
+		
+		get eventDateMin(){
+			return this.eventDate[this.searchData.type].startDate;
+		},
+		get eventDateMax(){
+			return this.eventDate[this.searchData.type].endDate;
+		},
+		
+		resetSearchDate(){
+			this.searchData.stDate = this.eventDate[this.searchData.type].startDate;
+			this.searchData.endDate = this.eventDate[this.searchData.type].endDate;
 		},
 		
 		search() {
@@ -51,12 +64,13 @@ document.addEventListener('alpine:init', () => {
 		},
     }));
 	
-	Alpine.data('statisticsMoonFestival', (response) => ({
+	/*共用,有特殊再另外處理*/
+	Alpine.data('statisticsEvent', (response) => ({
 		store: {...response.store},
 		dayRange: {...response.dayRange},
 		productList: {...response.productList},
 		
-		init() {console.log(this.dayRange);
+		init() {
 			this.showFilter();
 		},
 		

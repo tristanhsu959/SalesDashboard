@@ -63,6 +63,7 @@ class MoonFestivalService
 	 */
 	private function _generateStatistics($params)
 	{
+		$statistics['eventType']	= $params->type;
 		$statistics['brandId']		= $params->brand->value;
 		$statistics['brandCode']	= $params->brand->code();
 		$statistics['startDate'] 	= $params->stDate;
