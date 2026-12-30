@@ -16,24 +16,34 @@
 	@csrf
 		<h5>查詢</h5>
 		
-		<div class="field middle-align">
+		<div class="field label suffix round border field-light-blue">
+			<select x-model="searchData.type" name="searchType" @change="resetSearchDate">
+				<template x-for="(name, typeId) in options.type" :key="typeId">
+					<option x-text="name" :value="typeId" :selected="searchData.type == typeId"></option>
+				</template>
+			</select>
+			<label>報表類型</label>
+			<i>arrow_drop_down</i>
+		</div>
+		
+		<!--div class="field middle-align">
 			<nav class="wrap">
 				<template x-for="(name, id) in options.type" :key="id">
 					<label class="radio field-red">
-						<input type="radio" name="searchType" x-model="searchData.type" :value="id">
+						<input type="radio" name="searchType" x-model="searchData.type" :value="id" @change="resetSearchDate">
 						<span x-text="name"></span>
 					</label>
 				</template>
 			</nav>
-		</div>
+		</div-->
 		
 		<div class="field label border round field-light-blue" :class="Helper.hasError(errors, 'stDate')">
-			<input type="date" name="searchStDate" maxlength="10" x-model="searchData.stDate" @input="errors.delete('stDate')" :min="searchData.eventStDate" :max="searchData.eventEndDate">
+			<input type="date" name="searchStDate" maxlength="10" x-model="searchData.stDate" @input="errors.delete('stDate')" :min="eventDateMin" :max="eventDateMax">
 			<label>開始日期</label>
 		</div>
 		
 		<div class="field label border round field-light-blue" :class="Helper.hasError(errors, 'endDate')">
-			<input type="date" name="searchEndDate" maxlength="10" x-model="searchData.endDate" @input="errors.delete('endDate')" :min="searchData.eventStDate">
+			<input type="date" name="searchEndDate" maxlength="10" x-model="searchData.endDate" @input="errors.delete('endDate')" :min="eventDateMin" :max="eventDateMax">
 			<label>結束日期</label>
 		</div>
 		
@@ -89,11 +99,43 @@
 	
 	<template x-if="response.status && response.isInit">
 		<!-- Loading -->
-		<section class="container">
+		<section class="container scroll event-list">
 			<pre><i>arrow_warm_up</i>點擊查詢按鈕執行查詢</pre>
-			<pre class="red-border red-text"><i>calendar_clock</i>八方X美廉社中秋聯名活動：2026-09-02 ~ 2026-10-05</pre>
+			<div class="grid">
+				<div class="s4">
+					<article class="purple1">
+					  <div class="row">
+						<img class="circle1 large" src="{{asset('images/Simple_Mart_logo.webp')}}">
+						<div class="max">
+						  <h5>八方X美廉社中秋聯名活動</h5>
+						  <div><span>2026-09-02 ~ 2026-10-05</span><span class="my-badge">已結束</span></div>
+						</div>
+					  </div>
+					</article>
+				</div>
+				
+				<div class="s4">
+					<article class="blue-grey1">
+					  <div class="row">
+						<img class="circle1 large" src="{{asset('images/monster_hunter.png')}}">
+						<div class="max">
+						  <h5>魔物獵人聯名活動</h5>
+						  <div>2026-12-26 ~ 2027-01-24</div>
+						</div>
+					  </div>
+					</article>
+				</div>
+			</div>
 		</section>
 	</template>
+	
+	<!--template x-if="response.status && response.isInit">
+		<section class="container scroll">
+			<pre><i>arrow_warm_up</i>點擊查詢按鈕執行查詢</pre>
+			<pre class="red-border red-text"><i>calendar_clock</i>八方X美廉社中秋聯名活動：2026-09-02 ~ 2026-10-05</pre>
+			<pre class="red-border red-text"><i>calendar_clock</i>魔物獵人聯名活動：2026-12-26 ~ 2027-01-24</pre>
+		</section>
+	</template-->
 	
 	<template x-if="!response.status">
 		<section class="container">
@@ -113,8 +155,12 @@
 				</div>
 			</article>
 			
-			<div x-show="response.hasResult" class="container">
+			<div x-show="response.hasResult && response.eventType == 'moonFestival'" class="container">
 				@include('sale_events.moon_festival')
+			</div>
+			
+			<div x-show="response.hasResult && response.eventType == 'monsterHunter'" class="container">
+				@include('sale_events.monster_hunter')
 			</div>
 		</section>
 	</template>

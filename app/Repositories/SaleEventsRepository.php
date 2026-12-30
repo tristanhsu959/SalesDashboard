@@ -15,7 +15,7 @@ class SaleEventsRepository extends Repository
 	{
 	}
 	
-	/* Sale data 
+	/* 中秋節活動
 	 * @params: query builder
 	 * @params: datetime
 	 * @params: datetime
@@ -78,6 +78,47 @@ class SaleEventsRepository extends Repository
 				->whereIn('s.gid', $authAreaIds)
 				->where('a.PROD_ID', $comboId);
 		
+		return $result;
+	}
+	
+	/* 魔物獵人聯名活動 
+	 * @params: query builder
+	 * @params: datetime
+	 * @params: datetime
+	 * @params: array
+	 * @params: string
+	 * @params: array
+	 * @return: array
+	 */
+	public function getMonsterHunterSaleData($brand, $allowAreaIds, $stDate, $endDate, $comboIds)
+	{
+		$authAreaIds = AreaLib::toSalesAreaId($brand, $allowAreaIds);
+		
+		if ($brand == Brand::BAFANG)
+			$db = $this->connectBFPosErp();
+		else
+			return [];
+		
+		$result = $db
+				->table('SALE01 as s1')
+				->join('SALE00 as s0', function($query){
+					$query->on('s0.SHOP_ID', '=', 's1.SHOP_ID')
+							->on('s0.SALE_ID', '=', 's1.SALE_ID');
+				})
+				->join('SHOP00 as s', 's.SHOP_ID', '=', 's0.SHOP_ID')
+				->whereIn('s.gid', $authAreaIds)
+				->where('s0.SALE_DATE', '>=', $stDate)
+				->where('s0.SALE_DATE', '<', $endDate)
+				->where('s1.COMB_TYPE', '=', 1) #1：主項, 2：子項
+				->whereIn('s1.PROD_ID', $comboIds)
+				->groupByRaw('s0.SHOP_ID, s1.PROD_ID')
+				->groupByRaw('CAST(s0.SALE_DATE AS DATE)')
+				->select('s0.SHOP_ID as shopId', 's1.PROD_ID as erpNo')
+				->selectRaw('sum(s1.QTY) as qty')
+				->selectRaw('CAST(s0.SALE_DATE AS DATE) as saleDate')
+				->get()
+				->toArray();
+
 		return $result;
 	}
 }

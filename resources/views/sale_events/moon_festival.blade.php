@@ -1,5 +1,5 @@
 	<!-- 門店 -->
-	<div x-data="statisticsMoonFestival(@js($viewModel->moonFestivalData()))" class="store-content">
+	<div x-data="statisticsEvent(@js($viewModel->moonFestivalData()))" class="store-content">
 		<section class="statistics-store scrollbar" :class="response.brandCode">
 			<table class="stripes">
 				<thead>
