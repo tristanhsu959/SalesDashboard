@@ -99,12 +99,43 @@
 	
 	<template x-if="response.status && response.isInit">
 		<!-- Loading -->
+		<section class="container scroll event-list">
+			<pre><i>arrow_warm_up</i>點擊查詢按鈕執行查詢</pre>
+			<div class="grid">
+				<div class="s4">
+					<article class="purple1">
+					  <div class="row">
+						<img class="circle1 large" src="{{asset('images/Simple_Mart_logo.webp')}}">
+						<div class="max">
+						  <h5>八方X美廉社中秋聯名活動</h5>
+						  <div><span>2026-09-02 ~ 2026-10-05</span><span class="my-badge">已結束</span></div>
+						</div>
+					  </div>
+					</article>
+				</div>
+				
+				<div class="s4">
+					<article class="blue-grey1">
+					  <div class="row">
+						<img class="circle1 large" src="{{asset('images/monster_hunter.png')}}">
+						<div class="max">
+						  <h5>魔物獵人聯名活動</h5>
+						  <div>2026-12-26 ~ 2027-01-24</div>
+						</div>
+					  </div>
+					</article>
+				</div>
+			</div>
+		</section>
+	</template>
+	
+	<!--template x-if="response.status && response.isInit">
 		<section class="container scroll">
 			<pre><i>arrow_warm_up</i>點擊查詢按鈕執行查詢</pre>
 			<pre class="red-border red-text"><i>calendar_clock</i>八方X美廉社中秋聯名活動：2026-09-02 ~ 2026-10-05</pre>
 			<pre class="red-border red-text"><i>calendar_clock</i>魔物獵人聯名活動：2026-12-26 ~ 2027-01-24</pre>
 		</section>
-	</template>
+	</template-->
 	
 	<template x-if="!response.status">
 		<section class="container">
