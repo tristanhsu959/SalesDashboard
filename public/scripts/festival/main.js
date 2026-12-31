@@ -381,11 +381,33 @@ document.addEventListener('alpine:init', () => {
 		factories: {...factories},
 		dateConfig: {...dateConfig},
 		storeList: {...storeList},
+		statusFilter: [],
 		
 		formData: {...formData},
 		errors: new Set(),
 		
 		init() {
+		},
+		
+		//先暫不用
+		get filterStoreList(){
+			return this.storeList;
+			
+			const keywords = Object.values(this.statusFilter || {});
+			
+			if (keywords.length == 0)
+				return this.storeList;
+			
+			const storeList = Object.values(this.storeList || {});
+			
+			const result = storeList.filter(store => {
+				const items = Object.values(store.dayStatus || {});
+				const match = items.filter(item => keywords.includes(item.desc ?? ''));
+				
+				return match.length > 0;
+			});
+			 
+			return result;
 		},
 		
 		validate(){
