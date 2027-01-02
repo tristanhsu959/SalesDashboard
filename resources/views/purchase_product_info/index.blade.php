@@ -42,7 +42,7 @@
 			</nav>
 		</div>
 		
-		<fieldset class="field light-blue-border light-blue-text">
+		<fieldset class="fieldset light-blue-border light-blue-text">
 			<legend class="small">選擇工廠</legend>
 			<nav class="wrap">
 				<template x-for="(factoryName, factoryId) in options.factoryList" :key="factoryId">
@@ -52,7 +52,7 @@
 					</label>
 				</template>
 			</nav>
-			<output class="red-text small">未選時取全部</output>
+			<output class="red-text small-text">未選時取全部</output>
 		</fieldset>
 		
 		<div class="field middle-align">

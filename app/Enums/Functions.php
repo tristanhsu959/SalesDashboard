@@ -9,8 +9,11 @@ enum Functions : string
 	case HOME						= 'home';
 	case USER						= 'user';
 	case ROLE 						= 'role'; #deprecated
+	
+	#資料維護
 	case AREA_MANAGER				= 'area_manager'; #deprecated
-		
+	case LEGACY_ORDER_ACCOUNT		= 'legacy_order_account';
+	
 	#Product	
 	case PRODUCT 					= 'product';
 	case NEW_RELEASE_SETTING		= 'new_releases_setting';
@@ -66,9 +69,12 @@ enum Functions : string
 			self::HOME						=> '首頁',
 			self::USER						=> '帳號管理',
 			self::ROLE 						=> '身份管理',
+			
+			#資料維護
 			self::AREA_MANAGER 				=> '督導維護',
+			self::LEGACY_ORDER_ACCOUNT		=> '舊訂貨帳號延期',
 				
-			#產品管理	
+			#產品設定	
 			self::PRODUCT 					=> '產品料號設定',
 			self::NEW_RELEASE_SETTING		=> '新品設定',
 			self::SALES_SETTING				=> '銷售設定', #deprecated

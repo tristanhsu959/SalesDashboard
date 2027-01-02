@@ -47,17 +47,17 @@
 			<label>結束日期</label>
 		</div>
 		
-		<fieldset x-show="showAreaOptions" class="field light-blue-border light-blue-text">
+		<fieldset x-show="showAreaOptions" class="fieldset light-blue-border light-blue-text">
 			<legend class="small">選擇區域</legend>
 			<nav class="wrap">
 				<template x-for="(areaName, areaId) in options.areaList" :key="areaId">
-				<label class="checkbox check-pink">
-					<input type="checkbox" :value="areaId" name="searchAreaIds[]" x-model="searchData.areaIds">
-					<span x-text="areaName"></span>
-				</label>
+					<label class="checkbox check-pink">
+						<input type="checkbox" :value="areaId" name="searchAreaIds[]" x-model="searchData.areaIds">
+						<span x-text="areaName"></span>
+					</label>
 				</template>
 			</nav>
-			<output class="red-text small">未選時取全部授權區域</output>
+			<output class="red-text small-text">未選時取全部授權區域</output>
 		</fieldset>
 		
 		<div x-show="showStoreName" class="field label border round field-light-blue" :class="Helper.hasError(errors, 'storeName')">

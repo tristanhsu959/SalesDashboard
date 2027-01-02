@@ -15,6 +15,7 @@ use App\Http\Controllers\ForgetPasswordController;
 use App\Http\Controllers\OethAuthController;
 use App\Http\Controllers\AreaManagerController;
 use App\Http\Controllers\FestivalController;
+use App\Http\Controllers\LegacyOrderAccountController;
 
 use App\Http\Middleware\AuthMiddleware;
 use App\Http\Middleware\AccessPermissionMiddleware;
@@ -50,12 +51,17 @@ Route::middleware([AuthMiddleware::class])->group(function(){
 	Route::post('profile/update', [ProfileController::class, 'update'])->name('profile.update.post');
 	
 	
-	/***** 督導維護 *****/
+	/***** 資料維護 *****/
 	Route::middleware([AccessPermissionMiddleware::class . Str::start(Functions::AREA_MANAGER->value, ':')])->group(function(){
 		Route::get('area_manager', [AreaManagerController::class, 'showSearch'])->name('area_manager');
 		Route::post('area_manager/search', [AreaManagerController::class, 'search'])->name('area_manager.search');
 		Route::get('area_manager/export/{token}', [AreaManagerController::class, 'export'])->name('area_manager.export');
 		Route::post('area_manager/update', [AreaManagerController::class, 'update'])->name('area_manager.update');
+	});
+	Route::middleware([AccessPermissionMiddleware::class . Str::start(Functions::LEGACY_ORDER_ACCOUNT->value, ':')])->group(function(){
+		Route::get('legacy_order/account', [LegacyOrderAccountController::class, 'showSearch'])->name('legacy_order.account');
+		Route::post('legacy_order/account/search', [LegacyOrderAccountController::class, 'search'])->name('legacy_order.account.search');
+		Route::post('legacy_order/account/extension', [LegacyOrderAccountController::class, 'extension'])->name('legacy_order.account.extension');
 	});
 	
 	

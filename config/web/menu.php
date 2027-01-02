@@ -167,12 +167,19 @@ return [
 		],
 	],
 	
+	#資料維護
 	MenuGroup::DATA->value => [
 		[
 			'name' 		=> Functions::AREA_MANAGER->label(), #督導管理,
 			'code'		=> Functions::AREA_MANAGER->value,
 			'style' 	=> ['icon' => 'location_away', 'color' => 'yellow-text'],
 			'url' 		=> 'area_manager', 
+		],
+		[
+			'name' 		=> Functions::LEGACY_ORDER_ACCOUNT->label(), #帳號延期,
+			'code'		=> Functions::LEGACY_ORDER_ACCOUNT->value,
+			'style' 	=> ['icon' => 'more_time', 'color' => 'yellow-text'],
+			'url' 		=> 'legacy_order.account', 
 		],
 	],
 	

@@ -41,6 +41,29 @@
 					<span>匯出所有店家營業狀態</span>
 				</a>
 			</template>
+			<!--template x-if="formData.exportAction">
+				<div class="field middle-align">
+					<nav>
+						<output>篩選：</output>
+						<label class="checkbox">
+							<input type="checkbox" value="營業" x-model="statusFilter">
+							<span>營業</span>
+						</label>
+						<label class="checkbox">
+							<input type="checkbox" value="營業-未訂貨" x-model="statusFilter">
+							<span>營業-未訂貨</span>
+						</label>
+						<label class="checkbox">
+							<input type="checkbox" value="店休-已訂貨" x-model="statusFilter">
+							<span>店休-已訂貨</span>
+						</label>
+						<label class="checkbox">
+							<input type="checkbox" value="店休" x-model="statusFilter">
+							<span>店休</span>
+						</label>
+					</nav>
+				</div>
+			</template-->
 		</nav>
 		<ul>
 			<li class="red-text medium-text">匯出營業店家及車次：只有設為營業且有訂貨量才會匯出(訂單組用)</li>
@@ -53,7 +76,7 @@
 	<div class="store-list">
 		<section class="scrollbar" x-show="formData.exportAction">
 			<table class="stripes">
-				<caption x-text="`${factories[formData.factory]} ${Object.keys(storeList).length}家店`" class="align-left"></caption>
+				<caption x-text="`${factories[formData.factory]} ${Object.keys(filterStoreList).length}家店`" class="align-left"></caption>
 				<thead>
 					<tr>
 						<th>區域</th>
@@ -68,7 +91,7 @@
 				</thead>
 				
 				<tbody>
-					<template x-for="(sItem, sKey) in storeList" :key="sKey">
+					<template x-for="(sItem, sKey) in filterStoreList" :key="sKey">
 						<tr>
 							<td x-text="sItem.area"></td>
 							<td x-text="sItem.storeId"></td>

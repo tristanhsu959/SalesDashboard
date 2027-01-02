@@ -97,11 +97,19 @@
 }
 
 .fieldset {
-	border-color: var(--primary);
+	/* border-color: var(--primary); */
 	
-	legend {
+	/* legend {
 		font-size: 14px !important;
 		color: var(--primary);
+	} */
+	&>:is(nav) {
+		flex-grow: 1;
+		padding: 0 1rem;
+	}
+	
+	output {
+		padding: 0 1rem;
 	}
 }
 
