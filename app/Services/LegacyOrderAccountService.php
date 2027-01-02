@@ -42,7 +42,7 @@ class LegacyOrderAccountService
 				$item['pwdUpdateTime'] = Carbon::parse($item['pwdUpdateTime'])->format('Y-m-d H:i:s');
 				
 				return $item;
-			})->toArray();
+			})->sortBy('name')->values()->toArray();
 			
 			return ResponseLib::initialize($list)->success();
 		}
