@@ -15,6 +15,7 @@ use App\Http\Controllers\ForgetPasswordController;
 use App\Http\Controllers\OethAuthController;
 use App\Http\Controllers\AreaManagerController;
 use App\Http\Controllers\FestivalController;
+use App\Http\Controllers\LegacyOrderAccountController;
 
 use App\Http\Middleware\AuthMiddleware;
 use App\Http\Middleware\AccessPermissionMiddleware;

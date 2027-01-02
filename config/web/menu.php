@@ -178,7 +178,7 @@ return [
 		[
 			'name' 		=> Functions::LEGACY_ORDER_ACCOUNT->label(), #帳號延期,
 			'code'		=> Functions::LEGACY_ORDER_ACCOUNT->value,
-			'style' 	=> ['icon' => 'location_away', 'color' => 'yellow-text'],
+			'style' 	=> ['icon' => 'more_time', 'color' => 'yellow-text'],
 			'url' 		=> 'legacy_order.account', 
 		],
 	],
